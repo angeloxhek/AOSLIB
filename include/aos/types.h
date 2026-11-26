@@ -119,6 +119,15 @@ typedef struct {
     #define UNUSED(x) (void)(x)
 #endif
 
+#ifndef likely
+    #define likely(x)   __builtin_expect(!!(x), 1)
+#endif
+
+#ifndef unlikely
+    #define unlikely(x) __builtin_expect(!!(x), 0)
+#endif
+#define unreach __builtin_unreachable
+
 #ifdef __cplusplus
 }
 #endif
