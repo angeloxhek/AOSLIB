@@ -7,18 +7,19 @@
 #include <stdlib.h>
 #include <aos/types.h>
 #include <aos/syscalls.h>
+#include <aos/driver.h>
 
 __attribute__((noreturn)) void exit(int code) {
     syscall(SYS_EXIT, code, 0, 0, 0, 0);
     while (1) {
-        asm volatile("pause");
+        hal_cpu_relax();
     }
-    __builtin_unreachable();
+    unreach();
 }
 
 __attribute__((noreturn)) void __stack_chk_fail(void) {
     exit(STAT_STACK_SMASHING);
-    __builtin_unreachable();
+    unreach();
 }
 
 typedef struct malloc_header {
