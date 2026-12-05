@@ -19,6 +19,14 @@ typedef enum {
 typedef uint32_t apid_t;
 typedef uint64_t atid_t;
 
+typedef union {
+    struct {
+        uint32_t gid;
+        uint32_t uid;
+    } user;
+    uint64_t raw;
+} auth_id_t;
+
 typedef enum {
     SEEK_SET = 0,
     SEEK_CUR = 1,
@@ -88,10 +96,11 @@ typedef struct {
     void*       tcb_self;
     atid_t      tid;
     apid_t      pid;
-    int32_t     thread_errno;
-    uint32_t    pending_msgs;
-    void*       local_heap;
+    uint64_t    prng_p;
+    uint64_t    prng_g;
     uint64_t    stack_canary;
+	uint64_t    prng_w;
+	uint64_t    prng_x;
     time_info_t startup_time;
 } aos_tcb_t;
 
@@ -106,6 +115,7 @@ typedef struct {
     volatile uint64_t pending_msgs; 
     time_info_t startup_time;
     char process_name[32];
+    auth_id_t user;
 } aos_peb_t;
 
 #if defined(__x86_64__) || defined(__i386__)

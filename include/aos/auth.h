@@ -68,14 +68,6 @@ typedef enum : uint8_t {
 #define AFLAG_NONE         (0 << 0)
 #define AFLAG_LOCAL        (1 << 0)
 
-typedef union {
-    struct {
-        uint32_t gid;
-        uint32_t uid;
-    } user;
-    uint64_t raw;
-} auth_id_t;
-
 typedef struct {
     auth_id_t id;
     auth_pgroup_t pgroup;
