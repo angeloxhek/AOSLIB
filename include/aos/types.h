@@ -128,6 +128,31 @@ typedef struct {
 #endif
 #define unreach __builtin_unreachable
 
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define CLAMP(v, min_v, max_v) (MAX((min_v), MIN((v), (max_v))))
+
+#if defined(__x86_64__) || defined(__i386__) || defined(__aarch64__) || defined(__ARM_FEATURE_UNALIGNED)
+    #define FAST_UNALIGNED_ACCESS 1
+#else
+    #define FAST_UNALIGNED_ACCESS 0
+#endif
+
+typedef uintptr_t __attribute__((__may_alias__, __aligned__(1))) unaligned_word_t;
+typedef uintptr_t __attribute__((__may_alias__)) aligned_word_t;
+
+#if UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFULL
+    #define ONES_MASK  0x0101010101010101ULL
+    #define HIGHS_MASK 0x8080808080808080ULL
+#else
+    #define ONES_MASK  0x01010101U
+    #define HIGHS_MASK 0x80808080U
+#endif
+
+#define HAS_ZERO_BYTE(w) (((w) - ONES_MASK) & ~(w) & HIGHS_MASK)
+
+#define SAFE_WORD_READ(ptr) (((uintptr_t)(ptr) & 0xFFF) <= (0x1000 - sizeof(uintptr_t)))
+
 #ifdef __cplusplus
 }
 #endif
