@@ -59,6 +59,10 @@ typedef __UINTMAX_TYPE__       uintmax_t;
 #  define UINTPTR_MAX          4294967295U
 #endif
 
+#define SIZE_MAX               __SIZE_MAX__
+#define PTRDIFF_MIN            (-__PTRDIFF_MAX__ - 1)
+#define PTRDIFF_MAX            __PTRDIFF_MAX__
+
 #define INT8_C(c)              c
 #define INT16_C(c)             c
 #define INT32_C(c)             c

@@ -20,7 +20,7 @@ typedef enum {
 } driver_type_t;
 
 #define CAN_PRINT (1 << 0)
-#define CAN_REGISTER_KERNEL_DRIVERS (1 << 1)
+#define KERNEL_GUARD (1 << 1)
 #define KERNEL_PANIC (1 << 2)
 #define FSGSBASE (1 << 0)
 
