@@ -27,9 +27,13 @@ endif
 
 CYAN   := \033[0;36m
 YELLOW := \033[1;33m
+GREEN  := \033[0;32m
+RED    := \033[1;31m
+PURPLE := \033[0;35m
 LCYAN  := \033[1;36m
 DRED   := \033[0;31m
 BROWN  := \033[0;33m
+GRAY   := \033[0;37m
 NC     := \033[0m
 
 ifeq ($(origin USER_COMMON_CFLAGS), undefined)
@@ -63,31 +67,37 @@ DEPFLAGS = -MMD -MP -MF $(@:.o=.d) -MT $@
 .PHONY: all prepare clean
 
 all: prepare $(TARGET_LIB) $(TARGET_START)
-	@echo "AOSLIB Build Successful for $(ARCH)!"
+	@echo "[ AOSLIB Build Successful for $(ARCH)! ]"
 
 prepare:
-	$(Q)$(MKDIR) $(BUILD_DIR) $(TEMP_DIR)
+	@echo "[ AOSLIB Arch: $(ARCH) ]"
+	$(ECHO) "${RED}[  MKDIR  ]${NC} (AOSLIB   ) ${BUILD_DIR}\n"
+	$(Q)$(MKDIR) $(BUILD_DIR)
+	$(ECHO) "${RED}[  MKDIR  ]${NC} (AOSLIB   ) ${TEMP_DIR}\n"
+	$(Q)$(MKDIR) $(TEMP_DIR)
 
 $(TARGET_LIB): $(LIB_OBJS)
-	$(ECHO) "${LCYAN}[   AR    ]${NC} $@\n"
+	$(ECHO) "${LCYAN}[   AR    ]${NC} (AOSLIB   ) $@\n"
 	$(Q)$(AR) rcs $@ $^
 
 $(TARGET_START): $(TEMP_DIR)/aos_start.o
-	$(ECHO) "${BROWN}[   CP    ]${NC} $< ${GREEN}->${NC} $@\n"
+	$(ECHO) "${BROWN}[   CP    ]${NC} (AOSLIB   ) $< ${GREEN}->${NC} $@\n"
 	$(Q)$(CP) $< $@
 
 $(TEMP_DIR)/%.o: $(SRC_DIR)/%.c | prepare
-	$(ECHO) "${CYAN}[   CC    ]${NC} $<\n"
+	$(ECHO) "${CYAN}[   CC    ]${NC} (AOSLIB   ) $<\n"
 	$(Q)$(CC) $(LIB_CFLAGS) $(DEPFLAGS) -c $< -o $@
 
 $(TEMP_DIR)/arch_%.o: $(ARCH_DIR)/%.c | prepare
-	$(ECHO) "${CYAN}[   CC    ]${NC} (arch: $(ARCH)) $<\n"
+	$(ECHO) "${CYAN}[   CC    ]${NC} (AOSLIB   ) $<\n"
 	$(Q)$(CC) $(LIB_CFLAGS) $(DEPFLAGS) -c $< -o $@
 
 $(TEMP_DIR)/agfx_%.o: $(AGFX_DIR)/%.c | prepare
-	$(ECHO) "${CYAN}[   CC    ]${NC} (AGFX) $<\n"
+	$(ECHO) "${CYAN}[   CC    ]${NC} (AGFX     ) $<\n"
 	$(Q)$(CC) $(LIB_CFLAGS) $(DEPFLAGS) -c $< -o $@
 
 clean:
-	$(ECHO) "${DRED}[   RM    ]${NC} ${TEMP_DIR} ${BUILD_DIR}\n"
-	$(Q)$(RM) $(TEMP_DIR) $(BUILD_DIR)
+	$(ECHO) "${DRED}[   RM    ]${NC} (AOSLIB   ) ${TEMP_DIR} \n"
+	$(Q)$(RM) $(TEMP_DIR)
+	$(ECHO) "${DRED}[   RM    ]${NC} (AOSLIB   ) ${BUILD_DIR}\n"
+	$(Q)$(RM) $(BUILD_DIR)
