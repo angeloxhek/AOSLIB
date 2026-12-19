@@ -62,10 +62,15 @@ typedef struct {
     uint64_t frequency;
 } time_info_t;
 
-typedef enum : uint8_t {
+typedef enum __attribute__((packed)) {
     STARTUP_MAIN = 1,
     STARTUP_DRIVERMAIN
 } startup_type_t;
+#if defined(__cplusplus)
+static_assert(sizeof(startup_type_t) == 1, "startup_type_t ABI must remain 1 byte");
+#else
+_Static_assert(sizeof(startup_type_t) == 1, "startup_type_t ABI must remain 1 byte");
+#endif
 
 typedef struct {
     startup_type_t type;

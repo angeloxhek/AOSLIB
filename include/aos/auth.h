@@ -30,13 +30,18 @@ typedef enum {
     AUTH_CMD_SET_ID,
 } auth_cmd_t;
 
-typedef enum : uint8_t {
+typedef enum __attribute__((packed)) {
     PGROUP_SUPER = 0,
     PGROUP_ROOT,
     PGROUP_ADMIN,
     PGROUP_USER,
     PGROUP_TEMP
 } auth_pgroup_t;
+#if defined(__cplusplus)
+static_assert(sizeof(auth_pgroup_t) == 1, "auth_pgroup_t ABI must remain 1 byte");
+#else
+_Static_assert(sizeof(auth_pgroup_t) == 1, "auth_pgroup_t ABI must remain 1 byte");
+#endif
 
 #define ATYPE_NONE         (0 << 0)
 #define ATYPE_INHERIT      (1 << 0)
