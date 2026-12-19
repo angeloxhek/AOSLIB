@@ -1,8 +1,10 @@
-#include <aos/pci.h>
-#include <aos/ipc.h>
-#include <aos/driver.h>
-#include <aos/syscalls.h>
 #include <string.h>
+#include <aos/types.h>
+#include <aos/syscalls.h>
+#include <aos/driver.h>
+#include <aos/ipc.h>
+#include <aos/shm.h>
+#include <aos/pci.h>
 
 static apid_t pci_driver_pid = 0;
 

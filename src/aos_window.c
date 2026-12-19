@@ -2,9 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <aos/types.h>
+#include <aos/syscalls.h>
 #include <aos/driver.h>
 #include <aos/ipc.h>
-#include <aos/syscalls.h>
+#include <aos/shm.h>
 #include <aos/window.h>
 #include <agfx_ui.h>
 

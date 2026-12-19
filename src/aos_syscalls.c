@@ -270,26 +270,6 @@ int get_tid_list(apid_t pid, atid_t* buff, uint64_t* count) {
     return syscall(SYS_GET_TID_LIST, (uint64_t)pid, (uint64_t)buff, (uint64_t)count, 0, 0);
 }
 
-uint64_t shm_alloc(uint64_t size_bytes, void** out_vaddr) {
-    return syscall(SYS_SHM_ALLOC, size_bytes, (uint64_t)out_vaddr, 0, 0, 0);
-}
-
-int shm_allow(uint64_t shm_id, apid_t target_pid) {
-    return (int)syscall(SYS_SHM_ALLOW, shm_id, (uint64_t)target_pid, 0, 0, 0);
-}
-
-void* shm_map(uint64_t shm_id) {
-    return (void*)syscall(SYS_SHM_MAP, shm_id, 0, 0, 0, 0);
-}
-
-int shm_free(uint64_t shm_id) {
-    return (int)syscall(SYS_SHM_FREE, shm_id, 0, 0, 0, 0);
-}
-
-uint64_t shm_get_size(uint64_t shm_id) {
-    return (uint64_t)syscall(SYS_SHM_GET_SIZE, shm_id, 0, 0, 0, 0);
-}
-
 void thread_yield(void) {
 	syscall(SYS_YIELD, 0, 0, 0, 0, 0);
 }

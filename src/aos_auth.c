@@ -5,6 +5,7 @@
 #include <aos/ipc.h>
 #include <aos/syscalls.h>
 #include <aos/auth.h>
+#include <aos/shm.h>
 
 static apid_t auth_driver_pid = 0;
 

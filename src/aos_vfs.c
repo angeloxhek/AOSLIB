@@ -1,9 +1,10 @@
 #include <stdint.h>
 #include <string.h>
 #include <aos/types.h>
+#include <aos/syscalls.h>
 #include <aos/driver.h>
 #include <aos/ipc.h>
-#include <aos/syscalls.h>
+#include <aos/shm.h>
 #include <aos/vfs.h>
 
 static apid_t vfs_driver_pid = 0;

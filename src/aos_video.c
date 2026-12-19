@@ -1,9 +1,10 @@
 #include <stdint.h>
 #include <string.h>
 #include <aos/types.h>
+#include <aos/syscalls.h>
 #include <aos/driver.h>
 #include <aos/ipc.h>
-#include <aos/syscalls.h>
+#include <aos/shm.h>
 #include <aos/videodriver.h>
 
 static apid_t video_driver_pid = 0;

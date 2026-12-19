@@ -38,7 +38,7 @@ extern "C" {
 #define SYS_FORK                      28
 #define SYS_EXEC                      29
 #define SYS_SET_IPC_LIMIT             30
-#define SYS_SHM_GET_SIZE              31
+#define SYS_RESERVED7                 31
 #define SYS_SLEEP                     32
 #define SYS_EDIT_SYSTEM_FLAGS         33
 #define SYS_MAP_PHYS                  34
@@ -66,12 +66,6 @@ int sysexecex(spawn_args_t* args);
 int sysedit_sys_flags(uint32_t flags);
 int sysmap_phys(uint64_t phys_addr, uint64_t size_bytes, uint64_t* out_vaddr);
 int sysset_process_auth(apid_t target_pid, auth_id_t user);
-
-uint64_t shm_alloc(uint64_t size_bytes, void** out_vaddr);
-int shm_allow(uint64_t shm_id, apid_t target_pid);
-void* shm_map(uint64_t shm_id);
-int shm_free(uint64_t shm_id);
-uint64_t shm_get_size(uint64_t shm_id);
 #endif
 
 #ifdef __cplusplus

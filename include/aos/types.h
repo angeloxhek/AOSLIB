@@ -92,39 +92,6 @@ typedef struct {
     uint64_t arg_val;
 } spawn_args_t;
 
-typedef struct {
-    void*       tcb_self;
-    atid_t      tid;
-    apid_t      pid;
-    uint64_t    prng_p;
-    uint64_t    prng_g;
-    uint64_t    stack_canary;
-	uint64_t    prng_w;
-	uint64_t    prng_x;
-    time_info_t startup_time;
-} aos_tcb_t;
-
-#if defined(__LP64__) || defined(_WIN64) || defined(__x86_64__) || defined(__aarch64__)
-#define PEB_VIRT_ADDR 0x00007FFFFE000000ULL
-#else
-#define PEB_VIRT_ADDR 0x7FFE0000UL
-#endif
-
-typedef struct {
-    apid_t pid;
-    volatile uint64_t pending_msgs; 
-    time_info_t startup_time;
-    char process_name[32];
-    auth_id_t user;
-} aos_peb_t;
-
-#if defined(__x86_64__) || defined(__i386__)
-    #define AOS_GET_TCB() ((aos_tcb_t __seg_fs *)0)
-#else
-    #error "Unsupported architecture for AOS_GET_TCB()"
-#endif
-#define AOS_GET_PEB() ((aos_peb_t*)PEB_VIRT_ADDR)
-
 #ifndef UNUSED
     #define UNUSED(x) (void)(x)
 #endif
