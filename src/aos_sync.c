@@ -21,6 +21,10 @@ void mutex_unlock(mutex_t* m) {
 }
 
 int sleep_while_zero(uint64_t (*func)(void*), void* arg, uint64_t timeout_ms, uint64_t* out_result) {
+    if (!func) {
+        if (out_result) *out_result = 0;
+        return 0;
+    }
     uint64_t res = func(arg);
     if (res != 0) {
         if (out_result) *out_result = res;

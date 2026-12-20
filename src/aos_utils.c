@@ -9,6 +9,7 @@
 #include <aos/vfs.h>
 
 char* to_upper(char* s) {
+    if (!s) return NULL;
     char* start = s;
     while (*s != '\0') {
         if (*s >= 'a' && *s <= 'z') {
@@ -37,6 +38,7 @@ int is_digit(const char* str) {
 }
 
 char* strnchr(const char* s, size_t count, int c) {
+    if (!s) return NULL;
     while (count--) {
         if (*s == (char)c) {
             return (char*)s;
@@ -54,8 +56,9 @@ static bool is_clean_tail(const char *endptr) {
 }
 
 int kstrtoull(const char *s, int base, unsigned long long *res) {
+    if (!s || !res) return SYS_RES_INVALID;
     char *endptr;
-    
+
     const char *check_sign = s;
     while (isspace(*check_sign)) check_sign++;
     
@@ -78,8 +81,9 @@ int kstrtoull(const char *s, int base, unsigned long long *res) {
 }
 
 int kstrtoll(const char *s, int base, long long *res) {
+    if (!s || !res) return SYS_RES_INVALID;
     char *endptr;
-    
+
     long long val = strtoll(s, &endptr, base);
 
     if (endptr == s || !is_clean_tail(endptr)) {
@@ -95,6 +99,7 @@ int kstrtoll(const char *s, int base, long long *res) {
 }
 
 int kstrtoint(const char *s, int base, int *res) {
+    if (!s || !res) return SYS_RES_INVALID;
     long long val;
     
     int err = kstrtoll(s, base, &val);
@@ -112,6 +117,7 @@ int kstrtoint(const char *s, int base, int *res) {
 }
 
 int kstrtobool(const char *s, bool *res) {
+    if (!s || !res) return SYS_RES_INVALID;
     while (isspace(*s)) s++;
 
     switch (*s) {
@@ -162,6 +168,20 @@ void free_image(image_t* img) {
     free(img);
 }
 
+/* Read an unaligned little-endian field from the BMP header
+ * without UB (no *(uint32_t*) casts on arbitrary offsets). */
+static uint32_t bmp_u32(const uint8_t* p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
+           ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static uint16_t bmp_u16(const uint8_t* p) {
+    return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
+}
+
+#define AOS_BMP_MAX_FILE (64u * 1024u * 1024u)
+#define AOS_BMP_MAX_DIM 8192
+
 image_t* load_bmp(const char* path) {
     if (!path) return NULL;
 
@@ -169,12 +189,13 @@ image_t* load_bmp(const char* path) {
     if (fd < 0) return NULL;
 
     vfs_stat_info_t stat;
-    if (vfs_stat(fd, &stat) != 0 || stat.size_bytes < 54) {
+    if (vfs_stat(fd, &stat) != 0 || stat.size_bytes < 54 ||
+        stat.size_bytes > AOS_BMP_MAX_FILE) {
         vfs_close(fd);
         return NULL;
     }
 
-    uint8_t* file_data = (uint8_t*)malloc(stat.size_bytes);
+    uint8_t* file_data = (uint8_t*)malloc((size_t)stat.size_bytes);
     if (!file_data) {
         vfs_close(fd);
         return NULL;
@@ -182,9 +203,11 @@ image_t* load_bmp(const char* path) {
 
     uint64_t total_read = 0;
     while (total_read < stat.size_bytes) {
-        int r = vfs_read(fd, file_data + total_read, stat.size_bytes - total_read);
+        uint64_t remaining = stat.size_bytes - total_read;
+        int chunk = (remaining > 65536) ? 65536 : (int)remaining;
+        int r = vfs_read(fd, file_data + total_read, chunk);
         if (r <= 0) break;
-        total_read += r;
+        total_read += (uint64_t)r;
     }
     vfs_close(fd);
 
@@ -198,12 +221,17 @@ image_t* load_bmp(const char* path) {
         return NULL;
     }
 
-    uint32_t data_offset = *(uint32_t*)&file_data[10];
-    int32_t  width       = *(int32_t*)&file_data[18];
-    int32_t  height      = *(int32_t*)&file_data[22];
-    uint16_t bpp         = *(uint16_t*)&file_data[28];
+    uint32_t data_offset = bmp_u32(&file_data[10]);
+    int32_t  width       = (int32_t)bmp_u32(&file_data[18]);
+    int32_t  height      = (int32_t)bmp_u32(&file_data[22]);
+    uint16_t bpp         = bmp_u16(&file_data[28]);
 
     if (bpp != 24 && bpp != 32) {
+        free(file_data);
+        return NULL;
+    }
+    if (width <= 0 || width > AOS_BMP_MAX_DIM || height == 0 ||
+        height > AOS_BMP_MAX_DIM || height < -AOS_BMP_MAX_DIM) {
         free(file_data);
         return NULL;
     }
@@ -214,16 +242,28 @@ image_t* load_bmp(const char* path) {
         height = -height;
     }
 
+    /* Validate that the pixel array really fits in the file before
+     * touching it (a lying header must not cause OOB reads). */
+    uint64_t row_bytes = (uint64_t)width * (bpp / 8);
+    uint64_t row_stride = row_bytes + ((4 - (row_bytes % 4)) % 4);
+    if (data_offset > stat.size_bytes ||
+        row_stride > (stat.size_bytes - data_offset) / (uint64_t)height) {
+        free(file_data);
+        return NULL;
+    }
+
     image_t* img = (image_t*)malloc(sizeof(image_t));
     if (!img) {
         free(file_data);
         return NULL;
     }
-    
+    memset(img, 0, sizeof(*img));
+
     img->width = width;
     img->height = height;
-    img->pixels = (uint32_t*)malloc(width * height * sizeof(uint32_t));
-    
+    img->pixels = (uint32_t*)malloc((size_t)width * (size_t)height *
+                                    sizeof(uint32_t));
+
     if (!img->pixels) {
         free(img);
         free(file_data);
@@ -231,21 +271,22 @@ image_t* load_bmp(const char* path) {
     }
 
     uint8_t* src_pixels = file_data + data_offset;
-    int row_padding = (4 - ((width * (bpp / 8)) % 4)) % 4;
+    int bytes_per_pixel = bpp / 8;
 
     for (int y = 0; y < height; y++) {
         int dest_y = is_bottom_up ? (height - 1 - y) : y;
         uint32_t* dest_row = img->pixels + (dest_y * width);
-        
-        uint8_t* src_row = src_pixels + y * (width * (bpp / 8) + row_padding);
+
+        uint8_t* src_row = src_pixels + (uint64_t)y * row_stride;
 
         for (int x = 0; x < width; x++) {
-            uint8_t b = src_row[x * (bpp / 8) + 0];
-            uint8_t g = src_row[x * (bpp / 8) + 1];
-            uint8_t r = src_row[x * (bpp / 8) + 2];
-            uint8_t a = (bpp == 32) ? src_row[x * (bpp / 8) + 3] : 255;
+            uint8_t b = src_row[x * bytes_per_pixel + 0];
+            uint8_t g = src_row[x * bytes_per_pixel + 1];
+            uint8_t r = src_row[x * bytes_per_pixel + 2];
+            uint8_t a = (bpp == 32) ? src_row[x * bytes_per_pixel + 3] : 255;
 
-            dest_row[x] = ((uint32_t)a << 24) | ((uint32_t)r << 16) | ((uint32_t)g << 8) | b;
+            dest_row[x] = ((uint32_t)a << 24) | ((uint32_t)r << 16) |
+                          ((uint32_t)g << 8) | b;
         }
     }
 

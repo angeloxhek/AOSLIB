@@ -91,6 +91,13 @@ static void format_core(PrintContext* ctx, const char* format, va_list* args) {
         if (*format == 'l') {
             is_long = 1; format++;
             if (*format == 'l') { is_long = 2; format++; }
+        } else if (*format == 'h') {
+            /* %hhd/%hd: argument is promoted to int by varargs. */
+            format++;
+            if (*format == 'h') format++;
+        } else if (*format == 'z' || *format == 't' || *format == 'j') {
+            /* %zd/%zu/%zx: size_t/ptrdiff_t/uintmax_t are 64-bit. */
+            is_long = 2; format++;
         }
         switch (*format) {
             case 'c': putc_ctx(ctx, (char)va_arg(*args, int32_t)); break;
@@ -109,7 +116,11 @@ static void format_core(PrintContext* ctx, const char* format, va_list* args) {
                 uint64_t num = (is_long >= 1) ? va_arg(*args, uint64_t) : va_arg(*args, uint32_t);
                 print_number(ctx, num, 10, 0, 0, width, pad_char); break;
             }
-            case 'x': 
+            case 'o': {
+                uint64_t num = (is_long >= 1) ? va_arg(*args, uint64_t) : va_arg(*args, uint32_t);
+                print_number(ctx, num, 8, 0, 0, width, pad_char); break;
+            }
+            case 'x':
             case 'X': {
                 uint64_t num = (is_long >= 1) ? va_arg(*args, uint64_t) : va_arg(*args, uint32_t);
                 print_number(ctx, num, 16, 0, (*format == 'X'), width, pad_char); break;
