@@ -3,47 +3,25 @@
 #include <aos/driver.h>
 #include <aos/ipc.h>
 #include <aos/input.h>
+#include "aos_rpc.h"
 
 static apid_t input_driver_pid = 0;
 
-#define ensure_input_init() { if (input_driver_pid == 0) input_driver_pid = get_driver_pid(DT_INPUT); }
-
-void input_init() {
-    ensure_input_init();
+void input_init(void) {
+    (void)aos_rpc_ensure_pid(&input_driver_pid, DT_INPUT);
 }
 
-static int input_rpc_call(message_t* req, message_t* resp_out) {
-    ensure_input_init();
-
-    req->type = MSG_TYPE_INPUT;
-
-    int64_t id = ipc_send(input_driver_pid, req);
-	
-	if (id < 0) return id;
-
-    ipc_recv_ex(
-        input_driver_pid,
-        MSG_TYPE_INPUT,
-        MSG_SUBTYPE_NONE,
-		(uint64_t)id,
-        MSG_FLAG_NONE,
-        resp_out
-    );
-
-    return resp_out->param1;
-}
-
-int input_subscribe() {
-    ensure_input_init();
+int input_subscribe(void) {
+    if (aos_rpc_ensure_pid(&input_driver_pid, DT_INPUT) != DRV_ERR_OK)
+        return INPUT_ERR_NOCOMM;
 
     message_t req;
     message_t resp;
-    
-    memset(&req, 0, sizeof(message_t));
-    memset(&resp, 0, sizeof(message_t));
+    memset(&req, 0, sizeof(req));
+    memset(&resp, 0, sizeof(resp));
 
     req.subtype = MSG_SUBTYPE_QUERY;
     req.param1 = INPUT_CMD_SUBSCRIBE;
 
-    return input_rpc_call(&req, &resp);
+    return aos_rpc_call(input_driver_pid, MSG_TYPE_INPUT, &req, &resp);
 }
