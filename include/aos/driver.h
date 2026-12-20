@@ -70,6 +70,7 @@ typedef enum {
 } driver_status_t;
 
 #define AOS_DRIVER_MAGIC 0x44525652
+#define AOS_DRIVER_VERSION 2
 #define DRIVER_NAME_MAX 32
 
 #define DRV_PERM_IO_PORTS          (1 << 0)
@@ -86,18 +87,35 @@ typedef struct aos_driver_info_t {
     driver_type_t type;
     char name[DRIVER_NAME_MAX];
     uint32_t requested_perms;
+    auth_id_t user;
     uint16_t allowed_ports[8];
 } __attribute__((packed)) aos_driver_info_t;
 
-#define AOS_DECLARE_DRIVER(drv_type, perms, ...) \
+/*
+ * Declare the driver metadata section consumed by the kernel's ELF loader.
+ * drv_type: driver_type_t; drv_name: static char name (DRIVER_NAME_MAX);
+ * drv_user: auth_id_t (by value) the driver runs with;
+ * perms: bitmask of DRV_PERM_*; remaining __VA_ARGS__: allowed ports.
+ *
+ * A default-wrapper variant is provided below for system drivers that
+ * declare no metadata beyond the type/permissions:
+ *   AOS_DECLARE_DRIVER_DEFAULT(drv_type, perms, ...)
+ */
+#define AOS_DECLARE_DRIVER(drv_type, drv_name, drv_user, perms, ...) \
     __attribute__((section(".driver_info"), used, visibility("default"))) \
     const aos_driver_info_t _driver_metadata = { \
         .magic = AOS_DRIVER_MAGIC, \
-        .version = 1, \
+        .version = AOS_DRIVER_VERSION, \
         .type = drv_type, \
+        .name = drv_name, \
         .requested_perms = perms, \
+        .user = drv_user, \
         .allowed_ports = {__VA_ARGS__} \
     };
+
+/* Default wrapper: empty name and zero auth user (system drivers). */
+#define AOS_DECLARE_DRIVER_DEFAULT(drv_type, perms, ...) \
+    AOS_DECLARE_DRIVER(drv_type, "", (auth_id_t){ .raw = 0 }, perms, __VA_ARGS__)
 
 #define AOS_HANDLE_SUBTYPE_CHECK(expected_subtype) \
     if (in->subtype != (expected_subtype)) { \
