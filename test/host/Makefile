@@ -28,10 +28,11 @@ LIBC_STRING  := libc_string.o
 LIBC_STRINGS := libc_strings.o
 LIBC_CTYPE   := libc_ctype.o
 AOS_UTILS    := aos_utils.o
+HAL_ASM      := hal_asmlib.o
 # host object (glibc environment)
 MOCK         := mock_aos.o
 
-TESTS := test_libc_string test_libc_ctype test_libc_stdlib test_aos_utils
+TESTS := test_libc_string test_libc_ctype test_libc_stdlib test_aos_utils test_hal
 
 .PHONY: all test clean includes
 
@@ -59,6 +60,9 @@ $(LIBC_CTYPE): $(AOSLIB)/src/libc_ctype.c
 $(AOS_UTILS): $(AOSLIB)/src/aos_utils.c
 	$(CC) $(FREE_CFLAGS) -I$(AOS_STD) -c $< -o $@
 
+$(HAL_ASM): $(AOSLIB)/src/arch/x86_64/hal_asmlib.c
+	$(CC) $(FREE_CFLAGS) -I$(AOS_STD) -c $< -o $@
+
 # ---- test objects (glibc) ----
 %.o: $(HOST)/%.c $(HOST)/test_framework.h includes
 	$(CC) $(HOST_CFLAGS) $(AOS_INC) -I$(HOST) -c $< -o $@
@@ -79,9 +83,12 @@ test_libc_stdlib: test_libc_stdlib.o $(LIBC_STDLIB) $(LIBC_STRING) $(LIBC_STRING
 test_aos_utils: test_aos_utils.o $(AOS_UTILS) $(LIBC_STDLIB) $(LIBC_STRING) $(LIBC_STRINGS) $(LIBC_CTYPE) $(MOCK)
 	$(CC) $(HOST_CFLAGS) $^ -o $@
 
+test_hal: test_hal.o $(HAL_ASM)
+	$(CC) $(HOST_CFLAGS) $^ -o $@
+
 test: all
 	@status=0; for t in $(TESTS); do echo "=== $$t"; ./$$t || status=1; done; \
 	  if [ $$status -ne 0 ]; then echo "FAILED"; exit 1; fi; echo "ALL TESTS PASSED"
 
 clean:
-	rm -f $(TESTS) $(LIBC_STDLIB) $(LIBC_STRING) $(LIBC_STRINGS) $(LIBC_CTYPE) $(AOS_UTILS) $(MOCK) *.o
+	rm -f $(TESTS) $(LIBC_STDLIB) $(LIBC_STRING) $(LIBC_STRINGS) $(LIBC_CTYPE) $(AOS_UTILS) $(HAL_ASM) $(MOCK) *.o

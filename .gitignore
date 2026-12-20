@@ -62,10 +62,12 @@ test/host/test_libc_string
 test/host/test_libc_ctype
 test/host/test_libc_stdlib
 test/host/test_aos_utils
+test/host/test_hal
 
 # host-side unit test build artifacts
 test/host/include/
 test/host/mock_aos.o
 test/host/libc_*.o
 test/host/aos_utils.o
+test/host/hal_asmlib.o
 test/host/test_*.o
