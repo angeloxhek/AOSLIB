@@ -1,3 +1,10 @@
+/* Platform-independent wrappers around the kernel syscall ABI.
+ *
+ * The actual syscall() trampoline lives in src/arch/<arch>/hal_syscall.c
+ * (x86_64: src/arch/x86_64/hal_syscall.c); the kernel side of the ABI
+ * is implemented in the kernel itself. Keeping the trampoline out of
+ * this file keeps everything here portable.
+ */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,27 +16,6 @@
 #include <aos/process.h>
 #include <aos/vfs.h>
 #include <aos/auth.h>
-
-int64_t syscall(uint64_t nr, uint64_t arg1, uint64_t arg2, uint64_t arg3,
-                uint64_t arg4, uint64_t arg5) {
-    int64_t ret;
-
-    asm volatile (
-        "mov %5, %%r10\n\t"
-        "mov %6, %%r8\n\t"
-        "syscall"
-        : "=a" (ret)
-        : "a" (nr),
-          "D" (arg1),
-          "S" (arg2),
-          "d" (arg3),
-          "r" (arg4),
-          "r" (arg5)
-        : "rcx", "r11", "r10", "r8", "cc", "memory"
-    );
-
-    return ret;
-}
 
 void sysprint(const char* str) {
     if (!str) return;
