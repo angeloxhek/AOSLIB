@@ -16,6 +16,7 @@ typedef enum {
     MSG_TYPE_VIDEO,
     MSG_TYPE_WND,
 	MSG_TYPE_PCI,
+    MSG_TYPE_TRUST,
     MSG_TYPE_HARDWARE = 100
 } msg_type_t;
 

@@ -15,6 +15,7 @@ typedef enum {
     DT_WND,
     DT_INPUT,
     DT_PCI,
+    DT_TRUST,
     DT_USER = 100
 } driver_type_t;
 
