@@ -1,0 +1,414 @@
+diff --git a/drivers/inputdriver.c b/drivers/inputdriver.c
+index c7541a7..2edd5e3 100644
+--- a/drivers/inputdriver.c
++++ b/drivers/inputdriver.c
+@@ -11,7 +11,7 @@
+ #define PS2_DATA_PORT   0x60
+ #define PS2_CMD_PORT    0x64
+ 
+-AOS_DECLARE_DRIVER(DT_INPUT, DRV_PERM_IO_PORTS, PS2_CMD_PORT, PS2_DATA_PORT);
++AOS_DECLARE_DRIVER_DEFAULT(DT_INPUT, DRV_PERM_IO_PORTS, PS2_CMD_PORT, PS2_DATA_PORT);
+ 
+ static apid_t subscriber_pid = 0;
+ 
+@@ -64,8 +64,8 @@ void init_mouse() {
+ uint8_t mouse_packet[3];
+ int mouse_cycle = 0;
+ 
+-int driver_main(void* reserved1, void* reserved2) {
+-    UNUSED(reserved1); UNUSED(reserved2);
++int driver_main(void* init_data, uint64_t flags) {
++    UNUSED(init_data); UNUSED(flags);
+     printf("InputDriver: Starting...\n");
+     init_mouse();
+ 
+diff --git a/drivers/pcidriver.c b/drivers/pcidriver.c
+index fd0b112..c65553e 100644
+--- a/drivers/pcidriver.c
++++ b/drivers/pcidriver.c
+@@ -15,7 +15,7 @@
+ #define PCI_CONFIG_ADDRESS 0xCF8
+ #define PCI_CONFIG_DATA    0xCFC
+ 
+-AOS_DECLARE_DRIVER(DT_PCI, DRV_PERM_IO_PORTS, PCI_CONFIG_ADDRESS, PCI_CONFIG_DATA);
++AOS_DECLARE_DRIVER_DEFAULT(DT_PCI, DRV_PERM_IO_PORTS, PCI_CONFIG_ADDRESS, PCI_CONFIG_DATA);
+ 
+ typedef struct pci_device_info_node {
+     pci_device_info_t data;
+@@ -401,9 +401,9 @@ void handle_vfs(message_t* in) {
+     ipc_reply(in, &out);
+ }
+ 
+-int driver_main(void* reserved1, void* reserved2) {
+-    (void)reserved1;
+-    (void)reserved2;
++int driver_main(void* init_data, uint64_t flags) {
++    (void)init_data;
++    (void)flags;
+ 	
+ 	scan_pci();
+ 	
+diff --git a/drivers/videodriver.c b/drivers/videodriver.c
+index bccb721..0fbba6c 100644
+--- a/drivers/videodriver.c
++++ b/drivers/videodriver.c
+@@ -16,7 +16,7 @@
+ #define VBE_DISPI_INDEX_ID     0
+ #define VBE_DISPI_INDEX_Y_OFFSET 9
+ 
+-AOS_DECLARE_DRIVER(DT_VIDEO, DRV_PERM_IO_PORTS | DRV_PERM_PHYS_MAP | DRV_PERM_EDIT_SYSTEM_FLAGS | DRV_PERM_GET_SPEC_INFO, 0xFFFF);
++AOS_DECLARE_DRIVER_DEFAULT(DT_VIDEO, DRV_PERM_IO_PORTS | DRV_PERM_PHYS_MAP | DRV_PERM_EDIT_SYSTEM_FLAGS | DRV_PERM_GET_SPEC_INFO, 0xFFFF);
+ 
+ uint32_t* framebuffer = 0;
+ sys_video_t vinfo;
+@@ -226,8 +226,8 @@ void handle_video_request(message_t* in) {
+     ipc_reply(in, &out);
+ }
+ 
+-int driver_main(void* reserved1, void* reserved2) {
+-    UNUSED(reserved1); UNUSED(reserved2);
++int driver_main(void* init_data, uint64_t flags) {
++    UNUSED(init_data); UNUSED(flags);
+ 
+     system_info_t info;
+     if (get_sysinfo(&info) == SYS_RES_OK) {
+diff --git a/drivers/wnddriver.c b/drivers/wnddriver.c
+index e852646..ae37272 100644
+--- a/drivers/wnddriver.c
++++ b/drivers/wnddriver.c
+@@ -17,7 +17,7 @@
+ #include <agfx.h>
+ #include <agfx_ui.h>
+ 
+-AOS_DECLARE_DRIVER(DT_WND, DRV_PERM_GET_SPEC_INFO, 0);
++AOS_DECLARE_DRIVER_DEFAULT(DT_WND, DRV_PERM_GET_SPEC_INFO, 0);
+ 
+ sys_video_t vinfo;
+ uint32_t* backbuffer = 0;
+@@ -309,9 +309,9 @@ void update_dragged_window(int old_wx, int old_wy, syswindow_t* win, int mx, int
+     video_flush_rects(&damage, 1);
+ }
+ 
+-int driver_main(void* reserved1, void* reserved2) {
+-    (void)reserved1;
+-    (void)reserved2;
++int driver_main(void* init_data, uint64_t flags) {
++    (void)init_data;
++    (void)flags;
+     printf("WindowManager: Starting with AGFX...\n");
+ 
+     agfx_set_allocators(malloc, free);
+diff --git a/initdrivers/authdriver.c b/initdrivers/authdriver.c
+index 09d0169..1cf323b 100644
+--- a/initdrivers/authdriver.c
++++ b/initdrivers/authdriver.c
+@@ -15,7 +15,7 @@
+ #define AUTHBASE_VERSION 1
+ #define AUTHBASE_KEY     "A5U3T9H3B2A0S3E6"
+ 
+-AOS_DECLARE_DRIVER(DT_AUTH, 0, 0);
++AOS_DECLARE_DRIVER_DEFAULT(DT_AUTH, 0, 0);
+ 
+ typedef struct {
+ 	uint8_t magic[4]; // AHBS
+@@ -980,8 +980,8 @@ void handle_message(message_t* in) {
+ 	ipc_reply(in, out);
+ }
+ 
+-int driver_main(void* reserved1, void* reserved2) {
+-	UNUSED(reserved1); UNUSED(reserved2);
++int driver_main(void* init_data, uint64_t flags) {
++	UNUSED(init_data); UNUSED(flags);
+ 	if (init_auth() != 0) return -1;
+ 
+ 	auth_idex_t* temp_root = (auth_idex_t*)malloc(sizeof(auth_idex_t));
+diff --git a/initdrivers/initdriver.c b/initdrivers/initdriver.c
+index 5fd1b0f..db63804 100644
+--- a/initdrivers/initdriver.c
++++ b/initdrivers/initdriver.c
+@@ -11,7 +11,7 @@
+ #include <aos/auth.h>
+ #include <aos/vfs.h>
+ 
+-AOS_DECLARE_DRIVER(DT_INIT, 0, 0);
++AOS_DECLARE_DRIVER_DEFAULT(DT_INIT, 0, 0);
+ 
+ auth_id_t localroot;
+ 
+@@ -20,10 +20,9 @@ int spawn_driver(driver_type_t type, const char* name, const char* path) {
+ 	startup_info_t info;
+ 	memset(&info, 0, sizeof(startup_info_t));
+ 	info.type = STARTUP_DRIVERMAIN;
+-	int res = sysspawn(path, &info, 0, NULL);
++	int res = sysspawn(path, &info, NULL);
+ 	if (res) return res;
+-	apid_t pid = 0;
+-    if(!sleep_while_zero(get_driver_pid_sleep_wrapper, &type, 5000, (uint64_t*)&pid)) return -1;
++	if (!aos_wait_driver(type, 5000)) return -1;
+ 	return 0;
+ }
+ 
+@@ -79,7 +78,7 @@ int spawn_application(char* path, char* args_str) {
+     info.data.main.envp = NULL; 
+ 	
+ 	apid_t pid = 0;
+-    int res = sysspawn(path, &info, 0, &pid);
++    int res = sysspawn(path, &info, &pid);
+ 	auth_set_id(pid, localroot);
+ 	
+ 	proc_info_user_t pinfo;
+@@ -268,8 +267,8 @@ uint8_t* read_entire_binary(const char* path, uint64_t* out_size) {
+     return data;
+ }
+ 
+-int driver_main(void* reserved1, void* reserved2) {
+-	UNUSED(reserved1); UNUSED(reserved2);
++int driver_main(void* init_data, uint64_t flags) {
++	UNUSED(init_data); UNUSED(flags);
+ 	printf("AOS, Initdriver is here...\n");
+ 	
+ 	uint64_t auth_len = 0;
+diff --git a/initdrivers/vfs/vfsdriver.c b/initdrivers/vfs/vfsdriver.c
+index 72992ff..71ce284 100644
+--- a/initdrivers/vfs/vfsdriver.c
++++ b/initdrivers/vfs/vfsdriver.c
+@@ -16,7 +16,7 @@
+ #include <vfs/disk_interface.h>
+ #include <vfs/part_interface.h>
+ 
+-AOS_DECLARE_DRIVER(DT_VFS, DRV_PERM_IO_PORTS | DRV_PERM_GET_SPEC_INFO, 0xFFFF);
++AOS_DECLARE_DRIVER_DEFAULT(DT_VFS, DRV_PERM_IO_PORTS | DRV_PERM_GET_SPEC_INFO, 0xFFFF);
+ 
+ sys_boot_disk_t boot_disk_info;
+ 
+@@ -1648,8 +1648,8 @@ void handle_vfs_request(message_t* in) {
+     ipc_reply(in, &out);
+ }
+ 
+-int driver_main(void* reserved1, void* reserved2) {
+-	UNUSED(reserved1); UNUSED(reserved2);
++int driver_main(void* init_data, uint64_t flags) {
++	UNUSED(init_data); UNUSED(flags);
+ 	int res = sysget_spec_info(SPEC_INFO_BOOT_DISK, &boot_disk_info, sizeof(sys_boot_disk_t));
+ 	if(res != SYS_RES_OK) {
+ 		printf("VFS: Boot disk is invalid (code=%d)!\n", res);
+diff --git a/kernel/arch/x86_64/hal_boot.asm b/kernel/arch/x86_64/hal_boot.asm
+index 7fb46ea..012a567 100644
+--- a/kernel/arch/x86_64/hal_boot.asm
++++ b/kernel/arch/x86_64/hal_boot.asm
+@@ -646,7 +646,6 @@ global trampoline_enter_user
+ global trampoline_enter_kernel
+ trampoline_enter_user:
+ 	pop rdi
+-	pop rsi
+     mov ax, 0x1B
+     mov ds, ax
+     mov es, ax
+diff --git a/kernel/arch/x86_64/hal_sched.c b/kernel/arch/x86_64/hal_sched.c
+index 701de6b..6403fc0 100644
+--- a/kernel/arch/x86_64/hal_sched.c
++++ b/kernel/arch/x86_64/hal_sched.c
+@@ -46,7 +46,7 @@ void hal_init_current_thread(thread_t* t) {
+     kernel_memcpy(t->fpu_state, default_fpu_state, 512);
+ }
+ 
+-void hal_setup_user_thread(thread_t* t, uint64_t entry_point, uint64_t user_stack, uint64_t arg1, uint64_t arg2) {
++void hal_setup_user_thread(thread_t* t, uint64_t entry_point, uint64_t user_stack, uint64_t arg1) {
+ 	if (!t) return;
+     kernel_memcpy(t->fpu_state, default_fpu_state, 512);
+     
+@@ -59,9 +59,8 @@ void hal_setup_user_thread(thread_t* t, uint64_t entry_point, uint64_t user_stac
+     *(--sp) = GDT_USER_CODE;   // CS
+     *(--sp) = entry_point;     // RIP
+     
+-    *(--sp) = arg2;            // RSI
+     *(--sp) = arg1;            // RDI
+-    
++
+     *(--sp) = (uint64_t)trampoline_enter_user;
+     
+     *(--sp) = 0x202; // RFLAGS (начальный)
+diff --git a/kernel/arch/x86_64/hal_syscall.c b/kernel/arch/x86_64/hal_syscall.c
+index 3452fb4..3f1e482 100644
+--- a/kernel/arch/x86_64/hal_syscall.c
++++ b/kernel/arch/x86_64/hal_syscall.c
+@@ -68,12 +68,12 @@ void hal_prepare_fork_context(thread_t* parent, thread_t* child) {
+     child_regs->rax = 0;
+ }
+ 
+-void hal_set_exec_context(void* arch_context, uint64_t entry_point, uint64_t user_stack, uint64_t arg1, uint64_t arg2) {
++void hal_set_exec_context(void* arch_context, uint64_t entry_point, uint64_t user_stack, uint64_t arg1) {
+     syscall_regs_t* regs = (syscall_regs_t*)arch_context;
+     regs->rcx = entry_point;
+     regs->rsp = user_stack;
+     regs->rdi = arg1;
+-    regs->rsi = arg2;
++    regs->rsi = 0;
+ }
+ 
+ void syscall_handler(syscall_regs_t* regs) {
+diff --git a/kernel/caosldr.c b/kernel/caosldr.c
+index abf0a7d..346f7a7 100644
+--- a/kernel/caosldr.c
++++ b/kernel/caosldr.c
+@@ -774,7 +774,7 @@ void kernel_main(boot_info_t* boot_info) {
+     kernel_free(file_buf);
+     
+     if (unlikely(driver->result != ELF_RESULT_OK)) goto load_elf_error;
+-    if (start_elf_process(driver, 0, 0) != 0) goto load_elf_error;
++    if (start_elf_process(driver, 0) != 0) goto load_elf_error;
+ 
+     // --- VFS Driver ---
+     kprint("VFS driver..\n");
+@@ -787,7 +787,7 @@ void kernel_main(boot_info_t* boot_info) {
+     kernel_free(file_buf);
+     
+     if (unlikely(driver->result != ELF_RESULT_OK)) goto load_elf_error;
+-    if (start_elf_process(driver, 0, 0) != 0) goto load_elf_error;
++    if (start_elf_process(driver, 0) != 0) goto load_elf_error;
+ 
+     // --- INIT Driver ---
+     kprint("Init driver..\n");
+@@ -800,7 +800,7 @@ void kernel_main(boot_info_t* boot_info) {
+     kernel_free(file_buf);
+     
+     if (unlikely(driver->result != ELF_RESULT_OK)) goto load_elf_error;
+-    if (start_elf_process(driver, 0, 0) != 0) goto load_elf_error;
++    if (start_elf_process(driver, 0) != 0) goto load_elf_error;
+ 
+ 	kprint("Stage 2 completed!\n");
+     kernel_free(driver);
+diff --git a/kernel/elf.c b/kernel/elf.c
+index f525947..438ff80 100644
+--- a/kernel/elf.c
++++ b/kernel/elf.c
+@@ -231,8 +231,8 @@ int startup_info_args_copy(startup_info_t* k_info, startup_info_t* child_info, v
+             child_envp_base[k_info->data.main.envc] = NULL;
+         }
+     } else {
+-        child_info->data.driver.reserved1 = k_info->data.driver.reserved1;
+-        child_info->data.driver.reserved2 = k_info->data.driver.reserved2;
++        child_info->data.driver.init_data = k_info->data.driver.init_data;
++        child_info->data.driver.flags = k_info->data.driver.flags;
+     }
+     return 0;
+ }
+@@ -302,7 +302,7 @@ startup_info_t* prepare_child_startup_info_kernel(process_t* proc, startup_info_
+     return (startup_info_t*)child_virt_addr;
+ }
+ 
+-int start_elf_process(elf_load_result_t* res, startup_info_t* info, uint64_t arg2) {
++int start_elf_process(elf_load_result_t* res, startup_info_t* info) {
+     kguard_if ("ELF start missing process result", !res || !res->proc,
+                res, res ? res->proc : 0) {
+         return -1;
+@@ -360,7 +360,7 @@ int start_elf_process(elf_load_result_t* res, startup_info_t* info, uint64_t arg
+     thread_t* main_thread = create_user_thread(res->entry_point, user_rsp,
+                                                (uint64_t)res->proc->page_directory,
+                                                res->proc, initial_state,
+-                                               (uint64_t)info_addr, arg2);
++                                               (uint64_t)info_addr);
+     if (!main_thread) {
+         for (uint64_t i = 0; i < mapped_stack_pages; i++) {
+             uint64_t virt = user_stack_virt - i * PAGE_SIZE;
+diff --git a/kernel/include/kernel/aosldr.h b/kernel/include/kernel/aosldr.h
+index 28e53f1..777d382 100644
+--- a/kernel/include/kernel/aosldr.h
++++ b/kernel/include/kernel/aosldr.h
+@@ -236,7 +236,7 @@ void process_map_memory(process_t* proc, uint64_t virt, uint64_t size);
+ 
+ void init_scheduler();
+ thread_t* create_thread_core(uint64_t cr3, process_t* owner, thread_state_t state);
+-thread_t* create_user_thread(uint64_t entry_point, uint64_t user_stack, uint64_t cr3_phys, process_t* proc, thread_state_t state, uint64_t arg1, uint64_t arg2);
++thread_t* create_user_thread(uint64_t entry_point, uint64_t user_stack, uint64_t cr3_phys, process_t* proc, thread_state_t state, uint64_t arg1);
+ thread_t* create_kernel_thread(void (*entry)(void), thread_state_t state);
+ int kill_thread(thread_t* target, int exit_code);
+ thread_t* get_thread_by_id(atid_t tid);
+@@ -266,7 +266,7 @@ extern driver_info_t* drivers_list_head;
+ 
+ void load_elf_raw_proc(process_t* proc, uint8_t* raw_data, uint64_t file_size, elf_load_result_t* result);
+ void load_elf_raw(char* name, uint8_t* raw_data, uint64_t file_size, elf_load_result_t* result);
+-int start_elf_process(elf_load_result_t* res, startup_info_t* info, uint64_t arg2);
++int start_elf_process(elf_load_result_t* res, startup_info_t* info);
+ int startup_info_args_copy(startup_info_t* k_info, startup_info_t* child_info, void* kvirt, uint64_t child_virt_addr);
+ startup_info_t* prepare_child_startup_info(process_t* proc, startup_info_t* user_info_ptr);
+ startup_info_t* prepare_child_startup_info_kernel(process_t* proc, startup_info_t* k_info);
+diff --git a/kernel/include/kernel/hal.h b/kernel/include/kernel/hal.h
+index c329f71..413b990 100644
+--- a/kernel/include/kernel/hal.h
++++ b/kernel/include/kernel/hal.h
+@@ -50,7 +50,7 @@ void hal_flush_tlb(void);
+ 
+ void hal_init_current_thread(struct thread_t* t);
+ void hal_setup_kernel_thread(struct thread_t* t, uint64_t entry_point);
+-void hal_setup_user_thread(struct thread_t* t, uint64_t entry_point, uint64_t user_stack, uint64_t arg1, uint64_t arg2);
++void hal_setup_user_thread(struct thread_t* t, uint64_t entry_point, uint64_t user_stack, uint64_t arg1);
+ void hal_switch_task(struct thread_t* prev, struct thread_t* next);
+ 
+ typedef struct {
+@@ -68,7 +68,7 @@ int hal_is_valid_user_pointer(const void* ptr);
+ uint64_t hal_get_user_tls_base(void);
+ uint64_t hal_get_kernel_tls_base(void);
+ void hal_prepare_fork_context(struct thread_t* parent, struct thread_t* child);
+-void hal_set_exec_context(void* arch_context, uint64_t entry_point, uint64_t user_stack, uint64_t arg1, uint64_t arg2);
++void hal_set_exec_context(void* arch_context, uint64_t entry_point, uint64_t user_stack, uint64_t arg1);
+ 
+ void hal_set_io_permissions(process_t* process);
+ 
+diff --git a/kernel/sched.c b/kernel/sched.c
+index 4a751e1..91676e2 100644
+--- a/kernel/sched.c
++++ b/kernel/sched.c
+@@ -99,7 +99,7 @@ static void discard_unstarted_thread(thread_t* t) {
+     hal_irq_restore(irq);
+ }
+ 
+-thread_t* create_user_thread(uint64_t entry_point, uint64_t user_stack, uint64_t cr3_phys, process_t* proc, thread_state_t state, uint64_t arg1, uint64_t arg2) {
++thread_t* create_user_thread(uint64_t entry_point, uint64_t user_stack, uint64_t cr3_phys, process_t* proc, thread_state_t state, uint64_t arg1) {
+     if (!proc || !proc->page_directory || proc->tls_mem_size > UINT64_MAX - 0x30 - (PAGE_SIZE - 1)) return 0;
+     uint64_t irq = hal_irq_save();
+     thread_t* t = create_thread_core(cr3_phys, proc, state);
+@@ -173,7 +173,7 @@ thread_t* create_user_thread(uint64_t entry_point, uint64_t user_stack, uint64_t
+     t->tcb_page_offset     = fs_base & 4095ULL;
+     t->tcb_phys_page = hal_get_phys(cr3_phys, tcb_virt_page);
+ 
+-    hal_setup_user_thread(t, entry_point, user_stack, arg1, arg2);
++    hal_setup_user_thread(t, entry_point, user_stack, arg1);
+     
+     hal_irq_restore(irq);
+ 	return t;
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 79a8f76..3221174 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -422,7 +422,7 @@ void generic_syscall_handler(syscall_args_t* args) {
+                 args->ret = SYS_RES_KERNEL_ERR;
+                 break;
+             }
+-            if (start_elf_process(&elf, kargs.info, kargs.arg_val) != 0) {
++            if (start_elf_process(&elf, kargs.info) != 0) {
+                 if (elf.driver_info) kernel_free(elf.driver_info);
+                 ipc_cleanup_process(elf.proc);
+                 shm_cleanup_process(elf.proc);
+@@ -618,7 +618,7 @@ void generic_syscall_handler(syscall_args_t* args) {
+             uint64_t user_rsp = user_stack_virt + 4096;
+             user_rsp = (user_rsp & ~0xFULL) - 8;
+             
+-            hal_set_exec_context(args->arch_context, elf.entry_point, user_rsp, info_addr, kargs.arg_val);
++            hal_set_exec_context(args->arch_context, elf.entry_point, user_rsp, info_addr);
+             
+             args->ret = SYS_RES_OK;
+             hal_set_current_address_space((uint64_t)proc->page_directory);
+diff --git a/userspace/aex.c b/userspace/aex.c
+index 34e1fc7..6377fa9 100644
+--- a/userspace/aex.c
++++ b/userspace/aex.c
+@@ -151,7 +151,7 @@ void handle_file_click(int p, vfs_dirent_t* file) {
+         info.state = THREAD_BLOCKED;
+         
+         apid_t pid;
+-        sysspawn(full_path, &info, 0, &pid);
++        sysspawn(full_path, &info, &pid);
+     }
+ }
+ 
