@@ -113,17 +113,10 @@ int set_thread_priority(atid_t target_tid, thread_prio_t priority);
 int set_driver_status(apid_t target_pid, driver_status_t status);
 int sysget_spec_info(uint64_t info_id, void* out_buffer, uint64_t size);
 
-void hal_outb(uint16_t port, uint8_t val);
-uint8_t hal_inb(uint16_t port);
-void hal_outw(uint16_t port, uint16_t val);
-uint16_t hal_inw(uint16_t port);
-void hal_outl(uint16_t port, uint32_t val);
-uint32_t hal_inl(uint16_t port);
-void hal_insw(uint16_t port, void* addr, uint32_t count);
-void hal_outsw(uint16_t port, const void* addr, uint32_t count);
-void hal_cpu_relax(void);
-void hal_memcpy_toio(void* dest, const void* src, size_t bytes);
-void hal_memcpy_toio_aligned(void* dest, const void* src, size_t bytes);
+/* Hardware abstraction layer (port I/O, MMIO, barriers, timers,
+   I/O copy paths). Kept as a plain include so the full hal_* surface
+   is available through <aos/driver.h> exactly as before. */
+#include <aos/hal.h>
 
 #ifdef __cplusplus
 }
