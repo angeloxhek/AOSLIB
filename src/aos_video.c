@@ -82,17 +82,17 @@ int video_fill_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
 }
 
 int video_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
-               const void* pixels, uint64_t size_bytes) {
+               const void* pixels, size_t size_bytes) {
     if (!pixels || size_bytes == 0) return VIDEO_ERR_UNKNOWN;
     if (aos_rpc_ensure_pid(&video_driver_pid, DT_VIDEO) != DRV_ERR_OK)
         return VIDEO_ERR_NOCOMM;
 
     void* shm_vaddr = NULL;
-    uint64_t shm_id = aos_rpc_shm_alloc((size_t)size_bytes,
+    uint64_t shm_id = aos_rpc_shm_alloc(size_bytes,
                                         video_driver_pid, &shm_vaddr);
     if (!shm_id) return VIDEO_ERR_UNKNOWN;
 
-    memcpy(shm_vaddr, pixels, (size_t)size_bytes);
+    memcpy(shm_vaddr, pixels, size_bytes);
 
     message_t req;
     message_t resp;

@@ -40,10 +40,10 @@ static int heap_ensure(void) {
     return g_heap != MAP_FAILED;
 }
 
-void* syscall_sbrk(int64_t increment) {
+void* syscall_sbrk(intptr_t increment) {
     if (!heap_ensure()) return (void*)(int64_t)SYS_RES_KERNEL_ERR;
     if (increment < 0) return (void*)(int64_t)SYS_RES_KERNEL_ERR;
-    if ((uint64_t)increment > (uint64_t)MOCK_HEAP_MAX - g_heap_used)
+    if ((size_t)increment > (size_t)MOCK_HEAP_MAX - g_heap_used)
         return (void*)(int64_t)SYS_RES_KERNEL_ERR;
     void* old = g_heap + g_heap_used;
     g_heap_used += (size_t)increment;
@@ -124,7 +124,7 @@ int vfs_close(int fd) {
     return 0;
 }
 
-int vfs_read(int fd, void* buf, int count) {
+int vfs_read(int fd, void* buf, size_t count) {
     if (fd < 1 || fd > g_vfs_count) return -1;
     int idx = fd - 1;
     uint64_t remaining = g_vfs_files[idx].size - g_vfs_offset[idx];

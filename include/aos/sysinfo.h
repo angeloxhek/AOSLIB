@@ -8,9 +8,9 @@ extern "C" {
 #endif
 typedef struct {
     uint64_t uptime;
-    uint64_t fs_base;
-    uint64_t gs_base;
-    uint64_t kernel_gs_base;
+    uintptr_t fs_base;
+    uintptr_t gs_base;
+    uintptr_t kernel_gs_base;
     uint32_t flags;
     uint16_t cpu_flags;
 } system_info_t;

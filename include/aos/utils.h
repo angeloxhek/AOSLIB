@@ -13,7 +13,7 @@ typedef struct {
     uint32_t* pixels;
 } image_t;
 
-char* strnchr(const char* s, uint64_t count, int32_t c);
+char* strnchr(const char* s, size_t count, int32_t c);
 int32_t is_digit(const char* str);
 char* to_upper(char* s);
 

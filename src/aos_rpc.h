@@ -88,7 +88,7 @@ static inline uint64_t aos_rpc_shm_alloc(size_t size, apid_t pid,
     if (!aos_rpc_pid_valid(pid)) return 0;
 
     void *vaddr = NULL;
-    uint64_t shm_id = shm_alloc((uint64_t)size, &vaddr);
+    uint64_t shm_id = shm_alloc(size, &vaddr);
     if (shm_id == 0 || vaddr == NULL) return 0;
 
     if (shm_allow(shm_id, pid) != SYS_RES_OK) {

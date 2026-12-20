@@ -80,14 +80,14 @@ int vfs_close(int fd) {
     return aos_rpc_call(vfs_driver_pid, MSG_TYPE_VFS, &req, &resp);
 }
 
-int vfs_read(int fd, void* buf, int count) {
+int vfs_read(int fd, void* buf, size_t count) {
     if (count == 0) return 0;
-    if (fd < 0 || !buf || count < 0) return -1;
+    if (fd < 0 || !buf) return -1;
     if (aos_rpc_ensure_pid(&vfs_driver_pid, DT_VFS) != DRV_ERR_OK)
         return VFS_ERR_NOCOMM;
 
     void* shm_vaddr = NULL;
-    uint64_t shm_id = aos_rpc_shm_alloc((size_t)count,
+    uint64_t shm_id = aos_rpc_shm_alloc(count,
                                         vfs_driver_pid, &shm_vaddr);
     if (!shm_id) return -1;
 
@@ -109,7 +109,7 @@ int vfs_read(int fd, void* buf, int count) {
         /* Never trust the driver blindly: clamp to the request size
          * so a buggy/malicious reply cannot overflow `buf`. */
         if (bytes_read < 0) bytes_read = 0;
-        if (bytes_read > count) bytes_read = count;
+        if ((size_t)bytes_read > count) bytes_read = (int)count;
         if (bytes_read > 0) {
             memcpy(buf, shm_vaddr, (size_t)bytes_read);
         }
@@ -119,18 +119,18 @@ int vfs_read(int fd, void* buf, int count) {
     return bytes_read;
 }
 
-int vfs_write(int fd, const void* buf, int count) {
+int vfs_write(int fd, const void* buf, size_t count) {
     if (count == 0) return 0;
-    if (fd < 0 || !buf || count < 0) return -1;
+    if (fd < 0 || !buf) return -1;
     if (aos_rpc_ensure_pid(&vfs_driver_pid, DT_VFS) != DRV_ERR_OK)
         return VFS_ERR_NOCOMM;
 
     void* shm_vaddr = NULL;
-    uint64_t shm_id = aos_rpc_shm_alloc((size_t)count,
+    uint64_t shm_id = aos_rpc_shm_alloc(count,
                                         vfs_driver_pid, &shm_vaddr);
     if (!shm_id) return -1;
 
-    memcpy(shm_vaddr, buf, (size_t)count);
+    memcpy(shm_vaddr, buf, count);
 
     message_t req;
     message_t resp;
@@ -148,19 +148,19 @@ int vfs_write(int fd, const void* buf, int count) {
     if (res == VFS_ERR_OK) {
         bytes_written = (int)resp.param2;
         if (bytes_written < 0) bytes_written = 0;
-        if (bytes_written > count) bytes_written = count;
+        if ((size_t)bytes_written > count) bytes_written = (int)count;
     }
 
     shm_free(shm_id);
     return bytes_written;
 }
 
-int vfs_readdir(int fd, vfs_dirent_t* out_entries, int max_entries) {
-    if (fd < 0 || !out_entries || max_entries <= 0) return 0;
+int vfs_readdir(int fd, vfs_dirent_t* out_entries, size_t max_entries) {
+    if (fd < 0 || !out_entries || max_entries == 0) return 0;
     if (aos_rpc_ensure_pid(&vfs_driver_pid, DT_VFS) != DRV_ERR_OK)
         return VFS_ERR_NOCOMM;
 
-    size_t size = (size_t)max_entries * sizeof(vfs_dirent_t);
+    size_t size = max_entries * sizeof(vfs_dirent_t);
     void* shm_vaddr = NULL;
     uint64_t shm_id = aos_rpc_shm_alloc(size, vfs_driver_pid, &shm_vaddr);
     if (!shm_id) return -1;
@@ -181,7 +181,7 @@ int vfs_readdir(int fd, vfs_dirent_t* out_entries, int max_entries) {
     if (res == VFS_ERR_OK) {
         entries_read = (int)resp.param2;
         if (entries_read < 0) entries_read = 0;
-        if (entries_read > max_entries) entries_read = max_entries;
+        if ((size_t)entries_read > max_entries) entries_read = (int)max_entries;
         if (entries_read > 0) {
             memcpy(out_entries, shm_vaddr,
                    (size_t)entries_read * sizeof(vfs_dirent_t));

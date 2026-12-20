@@ -109,8 +109,8 @@ int auth_get_group_by_name(const char* in, auth_grpex_t* out);
 int auth_add_group(auth_grpex_t* inout);
 int auth_del_group(auth_id_t in);
 int auth_get_members(auth_id_t in, uint32_t index, auth_members_t* out);
-int authbase_load(uint8_t* buf, uint64_t len);
-int authbase_save(uint8_t* buf, uint64_t len);
+int authbase_load(uint8_t* buf, size_t len);
+int authbase_save(uint8_t* buf, size_t len);
 int auth_set_id(apid_t pid, auth_id_t id);
 
 #ifdef __cplusplus

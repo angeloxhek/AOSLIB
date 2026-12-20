@@ -33,7 +33,15 @@ typedef struct malloc_header {
     int is_free;
     uint32_t magic;
     struct malloc_header* next;
+#if defined(__LP64__) || defined(_WIN64) || defined(__x86_64__) || defined(__aarch64__)
     uint64_t reserved;
+#else
+    /* 32-bit: pad the tail out to 32 bytes so block payloads stay
+     * 16-byte aligned, exactly as on 64-bit. */
+    uint32_t reserved1;
+    uint32_t reserved2;
+    uint64_t reserved3;
+#endif
 } malloc_header_t;
 
 _Static_assert(sizeof(malloc_header_t) == 32,
@@ -46,7 +54,7 @@ static int malloc_initialized = 0;
 /* SYS_SBRK returns the old break on success and a negative error
  * code (SYS_RES_KERNEL_ERR) on failure — not (void*)-1. */
 static int sbrk_failed(void* ptr) {
-    return ptr == (void*)0 || (int64_t)ptr < 0;
+    return ptr == (void*)0 || (intptr_t)ptr < 0;
 }
 
 void* malloc(size_t size) {
@@ -60,7 +68,7 @@ void* malloc(size_t size) {
         size_t initial_size = size + sizeof(malloc_header_t);
         initial_size = ALIGN_PAGE(initial_size);
 
-        void* ptr = syscall_sbrk((int64_t)initial_size);
+        void* ptr = syscall_sbrk((intptr_t)initial_size);
         if (sbrk_failed(ptr)) return (void*)0;
 
         free_list_start = (malloc_header_t*)ptr;
@@ -99,7 +107,7 @@ restart_search:
     total_needed = ALIGN_PAGE(total_needed);
 
     malloc_header_t* new_block =
-        (malloc_header_t*)syscall_sbrk((int64_t)total_needed);
+        (malloc_header_t*)syscall_sbrk((intptr_t)total_needed);
     if (sbrk_failed((void*)new_block)) return (void*)0;
 
     new_block->size = total_needed - sizeof(malloc_header_t);

@@ -51,7 +51,7 @@ extern "C" {
 
 #ifndef AOSKERNEL
 int64_t syscall(uint64_t nr, uint64_t arg1, uint64_t arg2, uint64_t arg3, uint64_t arg4, uint64_t arg5);
-void* syscall_sbrk(int64_t increment);
+void* syscall_sbrk(intptr_t increment);
 void sysprint(const char* str);
 void thread_yield(void);
 void syssleep(uint64_t ms);
@@ -63,7 +63,7 @@ int sysexec(const char* path, startup_info_t* info);
 int sysexecex(spawn_args_t* args);
 
 int sysedit_sys_flags(uint32_t flags);
-int sysmap_phys(uint64_t phys_addr, uint64_t size_bytes, uint64_t* out_vaddr);
+int sysmap_phys(uintptr_t phys_addr, size_t size_bytes, uintptr_t* out_vaddr);
 int sysset_process_auth(apid_t target_pid, auth_id_t user);
 #endif
 #ifdef __cplusplus

@@ -90,7 +90,7 @@ typedef struct {
 typedef struct {
     const char* name;
     uint8_t* data;
-    uint64_t size;
+    size_t   size;
     startup_info_t* info;
 } spawn_args_t;
 

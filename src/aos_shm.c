@@ -4,8 +4,8 @@
 #include <aos/process.h>
 #include <aos/shm.h>
 
-uint64_t shm_alloc(uint64_t size_bytes, void** out_vaddr) {
-    return syscall(SYS_SHM_ALLOC, size_bytes, (uint64_t)out_vaddr, 0, 0, 0);
+uint64_t shm_alloc(size_t size_bytes, void** out_vaddr) {
+    return (uint64_t)syscall(SYS_SHM_ALLOC, (uint64_t)size_bytes, (uint64_t)out_vaddr, 0, 0, 0);
 }
 
 int shm_allow(uint64_t shm_id, apid_t target_pid) {
@@ -26,7 +26,7 @@ aos_shm_desc_t* shm_get_info(uint64_t shm_id) {
         peb->shm_table_capacity > AOS_SHM_TABLE_CAPACITY) {
         return (aos_shm_desc_t*)0;
     }
-    for (uint64_t i = 0; i < peb->shm_table_capacity; i++) {
+    for (size_t i = 0; i < peb->shm_table_capacity; i++) {
         if (peb->shm_table[i].shm_id == shm_id) return &peb->shm_table[i];
     }
     return (aos_shm_desc_t*)0;

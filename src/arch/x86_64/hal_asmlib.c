@@ -80,15 +80,15 @@ void hal_io_wait(void) {
 /* MMIO                                                                */
 /* ------------------------------------------------------------------ */
 
-int hal_mmio_map(uint64_t phys_addr, size_t size, void** out_vaddr) {
-    uint64_t vaddr = 0;
+int hal_mmio_map(uintptr_t phys_addr, size_t size, void** out_vaddr) {
+    uintptr_t vaddr = 0;
 
     if (!out_vaddr || size == 0) return SYS_RES_INVALID;
 
-    int ret = sysmap_phys(phys_addr, (uint64_t)size, &vaddr);
+    int ret = sysmap_phys(phys_addr, size, &vaddr);
     if (ret != SYS_RES_OK) return ret;
 
-    *out_vaddr = (void*)(uintptr_t)vaddr;
+    *out_vaddr = (void*)vaddr;
     return SYS_RES_OK;
 }
 

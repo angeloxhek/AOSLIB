@@ -2,6 +2,7 @@
 #define AOS_PROCESS_H
 
 #include <stdint.h>
+#include <stddef.h>
 #include <aos/types.h>
 #include <aos/auth.h>
 #include <aos/shm.h>
@@ -20,7 +21,7 @@ typedef struct {
 typedef struct {
     apid_t   pid;
     char     name[32];
-    uint64_t heap_limit;
+    uintptr_t heap_limit;
     uint64_t threads_count;
     auth_id_t user;
     atid_t main_thread;
@@ -49,7 +50,7 @@ typedef struct {
     char process_name[32];
     auth_id_t user;
 	aos_shm_desc_t* shm_table;
-    uint64_t shm_table_capacity;
+    size_t shm_table_capacity;
 } aos_peb_t;
 #if defined(__LP64__) || defined(_WIN64) || defined(__x86_64__) || defined(__aarch64__)
 #define PEB_VIRT_ADDR 0x00007FFFFE000000ULL
@@ -61,8 +62,8 @@ typedef struct {
 #ifndef AOSKERNEL
 int get_proc_info(apid_t pid, proc_info_user_t* out_info);
 int get_thread_info(atid_t tid, thread_info_user_t* out_info);
-int get_pid_list(apid_t* buff, uint64_t* count);
-int get_tid_list(apid_t pid, atid_t* buff, uint64_t* count);
+int get_pid_list(apid_t* buff, size_t* count);
+int get_tid_list(apid_t pid, atid_t* buff, size_t* count);
 int get_time_info(time_info_t* info);
 int set_thread_state(atid_t tid, thread_state_t state);
 

@@ -63,7 +63,7 @@ void hal_io_wait(void);
  * Returns SYS_RES_OK on success, a negative SYS_RES_* code otherwise.
  * On architectures without a physical-mapping syscall this will always */
 /* return SYS_RES_INVALID. */
-int hal_mmio_map(uint64_t phys_addr, size_t size, void** out_vaddr);
+int hal_mmio_map(uintptr_t phys_addr, size_t size, void** out_vaddr);
 
 /* Typed, barrier-protected MMIO register accessors.
  * Both the compiler barrier (against reordering by the compiler) and a */

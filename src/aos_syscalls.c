@@ -78,8 +78,8 @@ uint64_t get_system_ticks(void) {
     return res ? 0 : info.uptime;
 }
 
-void* syscall_sbrk(int64_t increment) {
-    return (void*)syscall(SYS_SBRK, (uint64_t)increment, 0, 0, 0, 0);
+void* syscall_sbrk(intptr_t increment) {
+    return (void*)syscall(SYS_SBRK, (uint64_t)(uintptr_t)increment, 0, 0, 0, 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -276,11 +276,11 @@ int get_thread_info(atid_t tid, thread_info_user_t* out_info) {
     return (int)syscall(SYS_GET_THREAD_INFO, (uint64_t)tid, (uint64_t)out_info, 0, 0, 0);
 }
 
-int get_pid_list(apid_t* buff, uint64_t* count) {
+int get_pid_list(apid_t* buff, size_t* count) {
     return (int)syscall(SYS_GET_PID_LIST, (uint64_t)buff, (uint64_t)count, 0, 0, 0);
 }
 
-int get_tid_list(apid_t pid, atid_t* buff, uint64_t* count) {
+int get_tid_list(apid_t pid, atid_t* buff, size_t* count) {
     return (int)syscall(SYS_GET_TID_LIST, (uint64_t)pid, (uint64_t)buff, (uint64_t)count, 0, 0);
 }
 
@@ -482,7 +482,7 @@ static int sysspawn_impl(const char* path, startup_info_t* info,
     spawn_args_t args;
     args.name = name;
     args.data = (uint8_t*)data;
-    args.size = size;
+    args.size = (size_t)size;
     args.info = info;
 
     /* The kernel copies the image synchronously during SYS_SPAWN,
@@ -535,7 +535,7 @@ static int sysexec_impl(const char* path, startup_info_t* info,
     spawn_args_t args;
     args.name = name;
     args.data = (uint8_t*)data;
-    args.size = size;
+    args.size = (size_t)size;
     args.info = info;
 
     res = sysexecex(&args);
@@ -560,14 +560,14 @@ int sysedit_sys_flags(uint32_t flags) {
     return (int)syscall(SYS_EDIT_SYSTEM_FLAGS, (uint64_t)flags, 0, 0, 0, 0);
 }
 
-int sysmap_phys(uint64_t phys_addr, uint64_t size_bytes, uint64_t* out_vaddr) {
+int sysmap_phys(uintptr_t phys_addr, size_t size_bytes, uintptr_t* out_vaddr) {
     if (!out_vaddr) return SYS_RES_INVALID;
-    return (int)syscall(SYS_MAP_PHYS, phys_addr, size_bytes, (uint64_t)out_vaddr, 0, 0);
+    return (int)syscall(SYS_MAP_PHYS, (uint64_t)phys_addr, (uint64_t)size_bytes, (uint64_t)out_vaddr, 0, 0);
 }
 
-int sysget_spec_info(uint64_t info_id, void* out_buffer, uint64_t size) {
+int sysget_spec_info(uint64_t info_id, void* out_buffer, size_t size) {
     if (!out_buffer) return SYS_RES_INVALID;
-    return (int)syscall(SYS_GET_SPEC_INFO, info_id, (uint64_t)out_buffer, size, 0, 0);
+    return (int)syscall(SYS_GET_SPEC_INFO, info_id, (uint64_t)out_buffer, (uint64_t)size, 0, 0);
 }
 
 int sysset_process_auth(apid_t target_pid, auth_id_t user) {

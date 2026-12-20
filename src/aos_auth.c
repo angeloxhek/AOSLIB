@@ -248,17 +248,17 @@ int auth_get_members(auth_id_t in, uint32_t index, auth_members_t* out) {
     return res;
 }
 
-int authbase_load(uint8_t* buf, uint64_t len) {
+int authbase_load(uint8_t* buf, size_t len) {
     if (!buf || !len) return AUTH_ERR_USER;
     if (aos_rpc_ensure_pid(&auth_driver_pid, DT_AUTH) != DRV_ERR_OK)
         return AUTH_ERR_NOCOMM;
 
     void* shm_vaddr = NULL;
-    uint64_t shm_id = aos_rpc_shm_alloc((size_t)len,
+    uint64_t shm_id = aos_rpc_shm_alloc(len,
                                         auth_driver_pid, &shm_vaddr);
     if (!shm_id) return AUTH_ERR_UNKNOWN;
 
-    memcpy(shm_vaddr, buf, (size_t)len);
+    memcpy(shm_vaddr, buf, len);
 
     message_t req;
     message_t resp;
@@ -274,13 +274,13 @@ int authbase_load(uint8_t* buf, uint64_t len) {
     return res;
 }
 
-int authbase_save(uint8_t* buf, uint64_t len) {
+int authbase_save(uint8_t* buf, size_t len) {
     if (!buf || !len) return AUTH_ERR_USER;
     if (aos_rpc_ensure_pid(&auth_driver_pid, DT_AUTH) != DRV_ERR_OK)
         return AUTH_ERR_NOCOMM;
 
     void* shm_vaddr = NULL;
-    uint64_t shm_id = aos_rpc_shm_alloc((size_t)len,
+    uint64_t shm_id = aos_rpc_shm_alloc(len,
                                         auth_driver_pid, &shm_vaddr);
     if (!shm_id) return AUTH_ERR_UNKNOWN;
 
@@ -295,7 +295,7 @@ int authbase_save(uint8_t* buf, uint64_t len) {
 
     int res = aos_rpc_call(auth_driver_pid, MSG_TYPE_AUTH, &req, &resp);
     if (res == AUTH_ERR_OK) {
-        memcpy(buf, shm_vaddr, (size_t)len);
+        memcpy(buf, shm_vaddr, len);
     }
     shm_free(shm_id);
     return res;

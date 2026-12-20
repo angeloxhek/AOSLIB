@@ -25,7 +25,7 @@ typedef enum {
 #define FSGSBASE (1 << 0)
 
 typedef struct {
-    uint64_t framebuffer_addr;
+    uintptr_t framebuffer_addr;
     uint32_t width;
     uint32_t height;
     uint32_t pitch;
@@ -130,7 +130,7 @@ uint64_t aos_wait_driver(driver_type_t type, uint64_t timeout_ms);
 driver_type_t dt_from_str(const char* str);
 int set_thread_priority(atid_t target_tid, thread_prio_t priority);
 int set_driver_status(apid_t target_pid, driver_status_t status);
-int sysget_spec_info(uint64_t info_id, void* out_buffer, uint64_t size);
+int sysget_spec_info(uint64_t info_id, void* out_buffer, size_t size);
 
 /* Hardware abstraction layer (port I/O, MMIO, barriers, timers,
    I/O copy paths). Kept as a plain include so the full hal_* surface

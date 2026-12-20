@@ -51,11 +51,12 @@ window_t* window_create(int x, int y, int w, int h, uint32_t flags) {
     win->h = h;
 
     uint64_t frame_size = (uint64_t)(uint32_t)w * (uint32_t)h * 4u;
-    if (frame_size == 0 || frame_size > UINT64_MAX / 2) {
+    if (frame_size == 0 ||
+        frame_size > (uint64_t)((size_t)-1) / 2) {
         free(win);
         return NULL;
     }
-    win->shm_id = shm_alloc(frame_size * 2, (void**)&win->buffer);
+    win->shm_id = shm_alloc((size_t)(frame_size * 2), (void**)&win->buffer);
     if (!win->shm_id || !win->buffer) {
         if (win->shm_id) shm_free(win->shm_id);
         free(win);
