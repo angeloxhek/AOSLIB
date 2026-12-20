@@ -1,12 +1,11 @@
 #ifndef AOS_WINDOW_H
 #define AOS_WINDOW_H
 
-#include "types.h"
+#include <aos/types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 #define WND_ERR_OK                 DRV_ERR_OK
 #define WND_ERR_NOCOMM             DRV_ERR_NOCOMM
 #define WND_ERR_NOTFOUND           DRV_ERR_NOTFOUND
@@ -56,4 +55,4 @@ int get_system_theme(void* out_theme);
 #ifdef __cplusplus
 }
 #endif
-#endif // AOS_WINDOW_H
+#endif /* AOS_WINDOW_H */

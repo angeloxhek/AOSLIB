@@ -6,7 +6,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 #define AUTH_ERR_OK                DRV_ERR_OK
 #define AUTH_ERR_USER                -1
 #define AUTH_ERR_DENIED              -2
@@ -42,7 +41,6 @@ static_assert(sizeof(auth_pgroup_t) == 1, "auth_pgroup_t ABI must remain 1 byte"
 #else
 _Static_assert(sizeof(auth_pgroup_t) == 1, "auth_pgroup_t ABI must remain 1 byte");
 #endif
-
 #define ATYPE_NONE         (0 << 0)
 #define ATYPE_INHERIT      (1 << 0)
 #define ATYPE_PASSWORD     (1 << 1)
@@ -118,5 +116,4 @@ int auth_set_id(apid_t pid, auth_id_t id);
 #ifdef __cplusplus
 }
 #endif
-
-#endif // AOS_AUTH_H
+#endif /* AOS_AUTH_H */

@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 typedef void* disk_instance_t;
 typedef struct disk_driver disk_driver_t;
 
@@ -51,4 +54,7 @@ typedef struct {
     int (*unlinkat)(fs_instance_t fs, fs_file_handle_t dir_handle, const char* name, uint64_t* out_deleted_inode);
 } fs_driver_t;
 
-#endif /* FS_INTERFACE_H */
+#ifdef __cplusplus
+}
+#endif
+#endif /* VFS_DRIVER_H */

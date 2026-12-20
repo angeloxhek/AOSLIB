@@ -1,5 +1,5 @@
-#ifndef _AOS_UTILS_H
-#define _AOS_UTILS_H
+#ifndef AOS_UTILS_H
+#define AOS_UTILS_H
 
 #include <aos/types.h>
 #include <stdbool.h>
@@ -7,7 +7,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 typedef struct {
     int width;
     int height;
@@ -29,5 +28,4 @@ void free_image(image_t* img);
 #ifdef __cplusplus
 }
 #endif
-
-#endif /* _AOS_UTILS_H */
+#endif /* AOS_UTILS_H */

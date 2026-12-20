@@ -9,7 +9,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 typedef struct {
     atid_t tid;
     apid_t parent_pid;
@@ -43,7 +42,6 @@ typedef struct {
 #else
     #error "Unsupported architecture for AOS_GET_TCB()"
 #endif
-
 typedef struct {
     apid_t pid;
     volatile uint64_t pending_msgs; 
@@ -70,8 +68,7 @@ int set_thread_state(atid_t tid, thread_state_t state);
 
 int sleep_while_zero(uint64_t (*func)(void*), void* arg, uint64_t timeout_ms, uint64_t* out_result);
 #endif
-
 #ifdef __cplusplus
 }
 #endif
-#endif // AOS_PROCESS_H
+#endif /* AOS_PROCESS_H */

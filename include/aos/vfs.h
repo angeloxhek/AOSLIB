@@ -1,13 +1,12 @@
 #ifndef AOS_VFS_H
 #define AOS_VFS_H
 
-#include "types.h"
-#include "vfs_driver.h"
+#include <aos/types.h>
+#include <aos/vfs_driver.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 #define VFS_ERR_OK                 DRV_ERR_OK
 #define VFS_ERR_PERM                 -1
 #define VFS_ERR_ISDIR                -2
@@ -78,5 +77,4 @@ int vfs_block_write(block_dev_t* dev, uint64_t lba, uint64_t count, uint32_t sec
 #ifdef __cplusplus
 }
 #endif
-
-#endif // AOS_VFS_H
+#endif /* AOS_VFS_H */

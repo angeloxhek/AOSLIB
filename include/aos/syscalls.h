@@ -1,5 +1,5 @@
-#ifndef _AOS_SYSCALLS_H
-#define _AOS_SYSCALLS_H
+#ifndef AOS_SYSCALLS_H
+#define AOS_SYSCALLS_H
 
 #include <aos/types.h>
 #include <aos/auth.h>
@@ -7,7 +7,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 #define SYS_EXIT                       1
 #define SYS_IPC_SEND                   2
 #define SYS_IPC_TRYRECV                3
@@ -67,9 +66,7 @@ int sysedit_sys_flags(uint32_t flags);
 int sysmap_phys(uint64_t phys_addr, uint64_t size_bytes, uint64_t* out_vaddr);
 int sysset_process_auth(apid_t target_pid, auth_id_t user);
 #endif
-
 #ifdef __cplusplus
 }
 #endif
-
-#endif /* _AOS_SYSCALLS_H */
+#endif /* AOS_SYSCALLS_H */

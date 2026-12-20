@@ -1,12 +1,11 @@
-#ifndef _AOS_IPC_H
-#define _AOS_IPC_H
+#ifndef AOS_IPC_H
+#define AOS_IPC_H
 
 #include <aos/types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 typedef enum {
     MSG_TYPE_NONE = 0,
     MSG_TYPE_KEYBOARD,
@@ -65,5 +64,4 @@ int ipc_set_limit(apid_t pid, uint64_t new_limit);
 #ifdef __cplusplus
 }
 #endif
-
-#endif /* _AOS_IPC_H */
+#endif /* AOS_IPC_H */

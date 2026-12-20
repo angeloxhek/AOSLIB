@@ -1,12 +1,11 @@
 #ifndef AOS_VIDEODRIVER_H
 #define AOS_VIDEODRIVER_H
 
-#include "types.h"
+#include <aos/types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 #define VIDEO_ERR_OK                 DRV_ERR_OK
 #define VIDEO_ERR_NOCOMM             DRV_ERR_NOCOMM
 #define VIDEO_ERR_NOTFOUND           DRV_ERR_NOTFOUND
@@ -34,4 +33,4 @@ int video_fill_rect(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t col
 #ifdef __cplusplus
 }
 #endif
-#endif // AOS_VIDEODRIVER_H
+#endif /* AOS_VIDEODRIVER_H */

@@ -1,12 +1,11 @@
-#ifndef _AOS_PCI_H
-#define _AOS_PCI_H
+#ifndef AOS_PCI_H
+#define AOS_PCI_H
 
 #include <aos/types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 typedef enum {
     PCI_CMD_FIND_DEVICE = 1,
     PCI_CMD_READ_CONFIG,
@@ -38,5 +37,4 @@ void pci_write_config(uint8_t bus, uint8_t slot, uint8_t func, uint8_t offset, u
 #ifdef __cplusplus
 }
 #endif
-
-#endif /* _AOS_PCI_H */
+#endif /* AOS_PCI_H */

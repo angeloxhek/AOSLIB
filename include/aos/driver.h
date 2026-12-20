@@ -1,12 +1,11 @@
 #ifndef AOS_DRIVER_H
 #define AOS_DRIVER_H
 
-#include "types.h"
+#include <aos/types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
 typedef enum {
     DT_NONE = 0,
     DT_AUTH,
@@ -129,5 +128,4 @@ void hal_memcpy_toio_aligned(void* dest, const void* src, size_t bytes);
 #ifdef __cplusplus
 }
 #endif
-
-#endif // AOS_DRIVER_H
+#endif /* AOS_DRIVER_H */

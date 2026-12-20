@@ -1,8 +1,12 @@
-#ifndef _AOS_SHM_H
-#define _AOS_SHM_H
+#ifndef AOS_SHM_H
+#define AOS_SHM_H
 
 #include <stdint.h>
+#include <aos/types.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 #define AOS_SHM_TABLE_CAPACITY 128
 
 typedef struct aos_shm_desc {
@@ -20,4 +24,7 @@ void* shm_map(uint64_t shm_id);
 int shm_free(uint64_t shm_id);
 aos_shm_desc_t* shm_get_info(uint64_t shm_id);
 #endif
+#ifdef __cplusplus
+}
 #endif
+#endif /* AOS_SHM_H */
