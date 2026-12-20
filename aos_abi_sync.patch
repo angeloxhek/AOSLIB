@@ -312,9 +312,42 @@ index f525947..438ff80 100644
          for (uint64_t i = 0; i < mapped_stack_pages; i++) {
              uint64_t virt = user_stack_virt - i * PAGE_SIZE;
 diff --git a/kernel/include/kernel/aosldr.h b/kernel/include/kernel/aosldr.h
-index 28e53f1..777d382 100644
+index 28e53f1..9277008 100644
 --- a/kernel/include/kernel/aosldr.h
 +++ b/kernel/include/kernel/aosldr.h
+@@ -68,8 +68,8 @@ typedef struct process_t {
+     uint64_t          tls_file_size;
+     uint64_t          tls_mem_size;
+     uint64_t          tls_align;
+-	uint64_t          heap_limit;
+-	uint64_t          next_shm_vaddr;
++	uintptr_t          heap_limit;
++	uintptr_t          next_shm_vaddr;
+ 	uint64_t          peb_phys_page;
+     uint64_t          shm_table_phys_page;
+ 	auth_id_t         user;
+@@ -123,7 +123,7 @@ typedef struct shm_allow_node {
+ 
+ typedef struct shm_map_node {
+     apid_t pid;
+-    uint64_t vaddr;
++    uintptr_t vaddr;
+     uint32_t table_index;
+     struct shm_map_node* next;
+ } shm_map_node_t;
+@@ -131,10 +131,10 @@ typedef struct shm_map_node {
+ typedef struct shm_object {
+     uint64_t  id;
+     apid_t    owner_pid;
+-    uint64_t  owner_vaddr;
++    uintptr_t owner_vaddr;
+     uint64_t* phys_pages;
+     uint64_t  page_count;
+-    uint64_t  size;
++    size_t    size;
+     uint32_t owner_table_index;
+     uint32_t owner_dead;
+     shm_allow_node_t* allow_list;
 @@ -236,7 +236,7 @@ void process_map_memory(process_t* proc, uint64_t virt, uint64_t size);
  
  void init_scheduler();
@@ -333,6 +366,18 @@ index 28e53f1..777d382 100644
  int startup_info_args_copy(startup_info_t* k_info, startup_info_t* child_info, void* kvirt, uint64_t child_virt_addr);
  startup_info_t* prepare_child_startup_info(process_t* proc, startup_info_t* user_info_ptr);
  startup_info_t* prepare_child_startup_info_kernel(process_t* proc, startup_info_t* k_info);
+@@ -318,9 +318,9 @@ void shm_table_process_destroy(process_t* proc);
+ shm_object_t* shm_find_by_id(uint64_t id);
+ void shm_add(shm_object_t* obj);
+ void shm_remove(shm_object_t* obj);
+-uint64_t shm_alloc(uint64_t size_bytes, uint64_t* out_vaddr);
++uint64_t shm_alloc(size_t size_bytes, uintptr_t* out_vaddr);
+ int shm_allow(uint64_t shm_id, apid_t target_pid);
+-uint64_t shm_map(uint64_t shm_id);
++uintptr_t shm_map(uint64_t shm_id);
+ int shm_free(uint64_t shm_id);
+ void shm_cleanup_process(process_t* proc);
+ 
 diff --git a/kernel/include/kernel/hal.h b/kernel/include/kernel/hal.h
 index c329f71..413b990 100644
 --- a/kernel/include/kernel/hal.h
@@ -377,10 +422,117 @@ index 4a751e1..91676e2 100644
      
      hal_irq_restore(irq);
  	return t;
+diff --git a/kernel/shm.c b/kernel/shm.c
+index 86b7553..35515d5 100644
+--- a/kernel/shm.c
++++ b/kernel/shm.c
+@@ -5,7 +5,7 @@
+ uint64_t shm_dead_page_phys;
+ _Static_assert(sizeof(aos_shm_desc_t) == 32, "SHM descriptor ABI must remain 32 bytes");
+ 
+-static void shm_unmap_entry(process_t* proc, uint64_t vaddr, uint64_t pages);
++static void shm_unmap_entry(process_t* proc, uintptr_t vaddr, uint64_t pages);
+ 
+ static void peb_write_table_pointer(process_t* proc) {
+     kassert(KGUARD_DETECT, "Invalid process SHM table backing page",
+@@ -19,7 +19,7 @@ static void peb_write_table_pointer(process_t* proc) {
+ }
+ 
+ static int shm_table_set(process_t* proc, uint32_t index, uint64_t id,
+-                         uint64_t size, uint64_t vaddr, uint32_t flags,
++                         size_t size, uintptr_t vaddr, uint32_t flags,
+                          uint32_t active) {
+     if (!proc || !proc->shm_table_phys_page) return 0;
+     kassert(KGUARD_DETECT, "SHM table index out of bounds",
+@@ -106,10 +106,10 @@ void shm_remove(shm_object_t* obj) {
+     }
+ }
+ 
+-uint64_t shm_alloc(uint64_t size_bytes, uint64_t* out_vaddr) {
++uint64_t shm_alloc(size_t size_bytes, uintptr_t* out_vaddr) {
+     if (!current_thread || !current_thread->owner || size_bytes == 0 || !out_vaddr) return 0;
+     if (size_bytes > UINT64_MAX - (PAGE_SIZE - 1)) return 0;
+-    uint64_t page_count = (size_bytes + PAGE_SIZE - 1) / PAGE_SIZE;
++    size_t page_count = (size_t)((size_bytes + PAGE_SIZE - 1) / PAGE_SIZE);
+     if (page_count > UINT64_MAX / sizeof(uint64_t)) return 0;
+     if (pmm_get_free_blocks() < 1024 + page_count) return 0;
+     shm_object_t* obj = (shm_object_t*)kernel_malloc(sizeof(shm_object_t));
+@@ -119,7 +119,7 @@ uint64_t shm_alloc(uint64_t size_bytes, uint64_t* out_vaddr) {
+     if (!obj->phys_pages) { kernel_free(obj); return 0; }
+     obj->id = next_shm_id++;
+     obj->owner_pid = current_thread->owner->id;
+-    obj->page_count = page_count;
++    obj->page_count = (uint64_t)page_count;
+     obj->size = size_bytes;
+     uint64_t allocated = 0;
+     for (; allocated < page_count; allocated++) {
+@@ -133,7 +133,7 @@ uint64_t shm_alloc(uint64_t size_bytes, uint64_t* out_vaddr) {
+     process_t* owner = current_thread->owner;
+     int slot = shm_table_slot(owner);
+     if (slot < 0) goto alloc_fail;
+-    uint64_t vaddr = owner->next_shm_vaddr;
++    uintptr_t vaddr = owner->next_shm_vaddr;
+     uint64_t mapped = 0;
+     for (; mapped < page_count; mapped++) {
+         if (!hal_map_page_in_space((uint64_t)owner->page_directory, vaddr + mapped * PAGE_SIZE,
+@@ -150,7 +150,7 @@ uint64_t shm_alloc(uint64_t size_bytes, uint64_t* out_vaddr) {
+         goto alloc_fail;
+     }
+     owner->next_shm_vaddr += page_count * PAGE_SIZE;
+-    *out_vaddr = vaddr;
++    *out_vaddr = (uintptr_t)vaddr;
+     hal_flush_tlb();
+     shm_add(obj);
+     return obj->id;
+@@ -172,7 +172,7 @@ int shm_allow(uint64_t shm_id, apid_t target_pid) {
+     return SYS_RES_OK;
+ }
+ 
+-uint64_t shm_map(uint64_t shm_id) {
++uintptr_t shm_map(uint64_t shm_id) {
+     shm_object_t* obj = shm_find_by_id(shm_id);
+     if (!obj || obj->owner_dead || !current_thread || !current_thread->owner) return 0;
+     process_t* proc = current_thread->owner;
+@@ -183,7 +183,7 @@ uint64_t shm_map(uint64_t shm_id) {
+     if (slot < 0) return 0;
+     shm_map_node_t* mn = (shm_map_node_t*)kernel_malloc(sizeof(shm_map_node_t));
+     if (!mn) return 0;
+-    uint64_t vaddr = proc->next_shm_vaddr;
++    uintptr_t vaddr = proc->next_shm_vaddr;
+     uint64_t mapped = 0;
+     for (; mapped < obj->page_count; mapped++) {
+         if (!hal_map_page_in_space((uint64_t)proc->page_directory, vaddr + mapped * PAGE_SIZE,
+@@ -209,7 +209,7 @@ uint64_t shm_map(uint64_t shm_id) {
+     return vaddr;
+ }
+ 
+-static void shm_unmap_entry(process_t* proc, uint64_t vaddr, uint64_t pages) {
++static void shm_unmap_entry(process_t* proc, uintptr_t vaddr, uint64_t pages) {
+     if (!proc || !proc->page_directory) return;
+     for (uint64_t i = 0; i < pages; i++) hal_map_page_in_space((uint64_t)proc->page_directory, vaddr + i * PAGE_SIZE, 0, 0);
+ }
 diff --git a/kernel/syscall.c b/kernel/syscall.c
-index 79a8f76..3221174 100644
+index 79a8f76..a03230a 100644
 --- a/kernel/syscall.c
 +++ b/kernel/syscall.c
+@@ -288,14 +288,14 @@ void generic_syscall_handler(syscall_args_t* args) {
+         }
+ 
+         case SYS_SHM_ALLOC: {
+-            uint64_t size = args->arg1;
++            size_t size = (size_t)args->arg1;
+             uint64_t* user_out_vaddr = (uint64_t*)args->arg2;
+ 
+-            uint64_t out_vaddr = 0;
++            uintptr_t out_vaddr = 0;
+             uint64_t shm_id = shm_alloc(size, &out_vaddr);
+ 
+             if (shm_id != 0 && user_out_vaddr != 0 && hal_is_valid_user_pointer(user_out_vaddr)) {
+-                *user_out_vaddr = out_vaddr;
++                *user_out_vaddr = (uint64_t)out_vaddr;
+             }
+             args->ret = shm_id;
+             break;
 @@ -422,7 +422,7 @@ void generic_syscall_handler(syscall_args_t* args) {
                  args->ret = SYS_RES_KERNEL_ERR;
                  break;
