@@ -81,8 +81,8 @@ typedef struct {
             char** envp;
         } main;
         struct {
-            void* reserved1;
-            void* reserved2;
+            void* init_data;
+            uint64_t flags;
         } driver;
     } data;
 } startup_info_t;
@@ -92,7 +92,6 @@ typedef struct {
     uint8_t* data;
     uint64_t size;
     startup_info_t* info;
-    uint64_t arg_val;
 } spawn_args_t;
 
 #ifndef UNUSED

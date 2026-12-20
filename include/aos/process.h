@@ -67,6 +67,10 @@ int get_time_info(time_info_t* info);
 int set_thread_state(atid_t tid, thread_state_t state);
 
 int sleep_while_zero(uint64_t (*func)(void*), void* arg, uint64_t timeout_ms, uint64_t* out_result);
+
+/* Startup environment (envp kept in the process from _start). */
+const char** aos_get_envp(void);
+const char* aos_getenv(const char* name);
 #endif
 #ifdef __cplusplus
 }

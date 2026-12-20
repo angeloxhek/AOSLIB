@@ -51,9 +51,20 @@ apid_t get_driver_pid_name(const char* name) {
     return (apid_t)syscall(SYS_GET_DRIVER_PID_BY_NAME, (uint64_t)name, 0, 0, 0, 0);
 }
 
-uint64_t get_driver_pid_sleep_wrapper(void* arg) {
+static uint64_t poll_driver_pid(void* arg) {
     if (!arg) return 0;
     return get_driver_pid(*(driver_type_t*)arg);
+}
+
+/*
+ * Pure helper: resolve (and cache-free) the PID of a driver that may
+ * still be starting up. Polls get_driver_pid() until it reports a valid
+ * PID or the timeout expires; returns the PID or 0 on timeout.
+ */
+uint64_t aos_wait_driver(driver_type_t type, uint64_t timeout_ms) {
+    uint64_t pid = 0;
+    sleep_while_zero(poll_driver_pid, &type, timeout_ms, &pid);
+    return pid;
 }
 
 int get_sysinfo(system_info_t* info) {
@@ -439,7 +450,7 @@ static int load_spawn_image(const char* path, char** out_data,
 }
 
 static int sysspawn_impl(const char* path, startup_info_t* info,
-                         uint64_t arg2, apid_t* respid, int allow_assoc) {
+                         apid_t* respid, int allow_assoc) {
     if (!path || !info) return SYS_RES_INVALID;
 
     if (allow_assoc) {
@@ -458,7 +469,7 @@ static int sysspawn_impl(const char* path, startup_info_t* info,
             /* allow_assoc=0: the handler binary itself is never
              * re-associated (prevents infinite recursion when the
              * association maps to a non-.elf path). */
-            return sysspawn_impl(app_path, &new_info, arg2, respid, 0);
+            return sysspawn_impl(app_path, &new_info, respid, 0);
         }
     }
 
@@ -473,7 +484,6 @@ static int sysspawn_impl(const char* path, startup_info_t* info,
     args.data = (uint8_t*)data;
     args.size = size;
     args.info = info;
-    args.arg_val = arg2;
 
     /* The kernel copies the image synchronously during SYS_SPAWN,
      * so the buffer can (and must) be freed afterwards. */
@@ -482,9 +492,8 @@ static int sysspawn_impl(const char* path, startup_info_t* info,
     return res;
 }
 
-int sysspawn(const char* path, startup_info_t* info, uint64_t arg2,
-             apid_t* respid) {
-    return sysspawn_impl(path, info, arg2, respid, 1);
+int sysspawn(const char* path, startup_info_t* info, apid_t* respid) {
+    return sysspawn_impl(path, info, respid, 1);
 }
 
 int sysspawnex(spawn_args_t* args, apid_t* respid) {
@@ -497,7 +506,7 @@ uint32_t sysfork(void) {
 }
 
 static int sysexec_impl(const char* path, startup_info_t* info,
-                        uint64_t arg2, int allow_assoc) {
+                        int allow_assoc) {
     if (!path || !info) return SYS_RES_INVALID;
 
     if (allow_assoc) {
@@ -513,7 +522,7 @@ static int sysexec_impl(const char* path, startup_info_t* info,
             new_info.data.main.envc = 0;
             new_info.data.main.envp = NULL;
 
-            return sysexec_impl(app_path, &new_info, arg2, 0);
+            return sysexec_impl(app_path, &new_info, 0);
         }
     }
 
@@ -528,15 +537,14 @@ static int sysexec_impl(const char* path, startup_info_t* info,
     args.data = (uint8_t*)data;
     args.size = size;
     args.info = info;
-    args.arg_val = arg2;
 
     res = sysexecex(&args);
     free(data);
     return res;
 }
 
-int sysexec(const char* path, startup_info_t* info, uint64_t arg2) {
-    return sysexec_impl(path, info, arg2, 1);
+int sysexec(const char* path, startup_info_t* info) {
+    return sysexec_impl(path, info, 1);
 }
 
 int sysexecex(spawn_args_t* args) {

@@ -56,10 +56,10 @@ void sysprint(const char* str);
 void thread_yield(void);
 void syssleep(uint64_t ms);
 
-int sysspawn(const char* path, startup_info_t* info, uint64_t arg2, apid_t* respid);
+int sysspawn(const char* path, startup_info_t* info, apid_t* respid);
 int sysspawnex(spawn_args_t* args, apid_t* respid);
 uint32_t sysfork(void);
-int sysexec(const char* path, startup_info_t* info, uint64_t arg2);
+int sysexec(const char* path, startup_info_t* info);
 int sysexecex(spawn_args_t* args);
 
 int sysedit_sys_flags(uint32_t flags);

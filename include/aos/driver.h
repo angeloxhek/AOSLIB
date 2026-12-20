@@ -126,7 +126,7 @@ typedef struct aos_driver_info_t {
 
 apid_t get_driver_pid(driver_type_t type);
 apid_t get_driver_pid_name(const char* name);
-uint64_t get_driver_pid_sleep_wrapper(void* arg);
+uint64_t aos_wait_driver(driver_type_t type, uint64_t timeout_ms);
 driver_type_t dt_from_str(const char* str);
 int set_thread_priority(atid_t target_tid, thread_prio_t priority);
 int set_driver_status(apid_t target_pid, driver_status_t status);
