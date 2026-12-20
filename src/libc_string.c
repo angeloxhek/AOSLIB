@@ -281,152 +281,48 @@ int strcmp(const char* s1, const char* s2) {
     if (unlikely(s1 == s2)) return 0;
     const uint8_t* a8 = (const uint8_t*)s1;
     const uint8_t* b8 = (const uint8_t*)s2;
-    while (((uintptr_t)a8 & (sizeof(uintptr_t) - 1)) != 0) {
-        if (*a8 != *b8 || *a8 == '\0') return (int)*a8 - (int)*b8;
+    for (;;) {
+        uint8_t a = *a8;
+        uint8_t b = *b8;
+        if (a != b) return (int)a - (int)b;
+        if (a == '\0') return 0;
         a8++; b8++;
     }
-#if FAST_UNALIGNED_ACCESS
-    while (SAFE_WORD_READ(b8)) {
-        uintptr_t w1 = *(const aligned_word_t*)a8;
-        uintptr_t w2 = *(const unaligned_word_t*)b8;
-        if (w1 != w2 || HAS_ZERO_BYTE(w1)) break;
-        a8 += sizeof(uintptr_t);
-        b8 += sizeof(uintptr_t);
-    }
-#else
-    if (((uintptr_t)b8 & (sizeof(uintptr_t) - 1)) == 0) {
-        const aligned_word_t* a_word = (const aligned_word_t*)a8;
-        const aligned_word_t* b_word = (const aligned_word_t*)b8;
-        while (1) {
-            uintptr_t w1 = *a_word;
-            uintptr_t w2 = *b_word;
-            if (w1 != w2 || HAS_ZERO_BYTE(w1)) break;
-            a_word++; b_word++;
-        }
-        a8 = (const uint8_t*)a_word;
-        b8 = (const uint8_t*)b_word;
-    }
-#endif
-    while (*a8 && (*a8 == *b8)) { a8++; b8++; }
-    return (int)*a8 - (int)*b8;
 }
 
 int strncmp(const char* s1, const char* s2, size_t n) {
     if (unlikely(s1 == s2 || n == 0)) return 0;
     const uint8_t* a8 = (const uint8_t*)s1;
     const uint8_t* b8 = (const uint8_t*)s2;
-    while (n > 0 && ((uintptr_t)a8 & (sizeof(uintptr_t) - 1)) != 0) {
-        if (*a8 != *b8 || *a8 == '\0') return (int)*a8 - (int)*b8;
+    while (n > 0) {
+        uint8_t a = *a8;
+        uint8_t b = *b8;
+        if (a != b) return (int)a - (int)b;
+        if (a == '\0') return 0;
         a8++; b8++; n--;
-    }
-#if FAST_UNALIGNED_ACCESS
-    while (n >= sizeof(uintptr_t) && SAFE_WORD_READ(b8)) {
-        uintptr_t w1 = *(const aligned_word_t*)a8;
-        uintptr_t w2 = *(const unaligned_word_t*)b8;
-        if (w1 != w2 || HAS_ZERO_BYTE(w1)) break;
-        a8 += sizeof(uintptr_t);
-        b8 += sizeof(uintptr_t);
-        n -= sizeof(uintptr_t);
-    }
-#else
-    if (((uintptr_t)b8 & (sizeof(uintptr_t) - 1)) == 0) {
-        const aligned_word_t* a_word = (const aligned_word_t*)a8;
-        const aligned_word_t* b_word = (const aligned_word_t*)b8;
-        while (n >= sizeof(uintptr_t)) {
-            uintptr_t w1 = *a_word;
-            uintptr_t w2 = *b_word;
-            if (w1 != w2 || HAS_ZERO_BYTE(w1)) break;
-            a_word++; b_word++;
-            n -= sizeof(uintptr_t);
-        }
-        a8 = (const uint8_t*)a_word;
-        b8 = (const uint8_t*)b_word;
-    }
-#endif
-    while (n--) {
-        if (*a8 != *b8 || *a8 == '\0') return (int)*a8 - (int)*b8;
-        a8++; b8++;
     }
     return 0;
 }
 
 char* strcpy(char* dest, const char* src) {
-    uint8_t* d8 = (uint8_t*)dest;
-    const uint8_t* s8 = (const uint8_t*)src;
-    while (((uintptr_t)d8 & (sizeof(uintptr_t) - 1)) != 0) {
-        if ((*d8++ = *s8++) == '\0') return dest;
+    char* d = dest;
+    for (;;) {
+        uint8_t c = (uint8_t)*src++;
+        *d++ = (char)c;
+        if (c == '\0') return dest;
     }
-#if FAST_UNALIGNED_ACCESS
-    while (SAFE_WORD_READ(s8)) {
-        uintptr_t w = *(const unaligned_word_t*)s8;
-        if (HAS_ZERO_BYTE(w)) break;
-        *(aligned_word_t*)d8 = w;
-        d8 += sizeof(uintptr_t);
-        s8 += sizeof(uintptr_t);
-    }
-#else
-    if (((uintptr_t)s8 & (sizeof(uintptr_t) - 1)) == 0) {
-        aligned_word_t* d_word = (aligned_word_t*)d8;
-        const aligned_word_t* s_word = (const aligned_word_t*)s8;
-        while (1) {
-            uintptr_t w = *s_word;
-            if (HAS_ZERO_BYTE(w)) break;
-            *d_word++ = w;
-            s_word++;
-        }
-        d8 = (uint8_t*)d_word;
-        s8 = (const uint8_t*)s_word;
-    }
-#endif
-    while ((*d8++ = *s8++) != '\0');
-    return dest;
 }
 
 char* strncpy(char* dest, const char* src, size_t n) {
-    if (unlikely(n == 0)) return dest;
-    uint8_t* d8 = (uint8_t*)dest;
-    const uint8_t* s8 = (const uint8_t*)src;
-    while (n > 0 && ((uintptr_t)d8 & (sizeof(uintptr_t) - 1)) != 0) {
-        uint8_t c = *s8++;
-        *d8++ = c; n--;
-        if (c == '\0') {
-            if (n > 0) memset(d8, 0, n);
-            return dest;
-        }
+    if (n == 0) return dest;
+    size_t i = 0;
+    for (; i < n; i++) {
+        uint8_t c = (uint8_t)src[i];
+        dest[i] = (char)c;
+        if (c == '\0') break;
     }
-#if FAST_UNALIGNED_ACCESS
-    while (n >= sizeof(uintptr_t) && SAFE_WORD_READ(s8)) {
-        uintptr_t w = *(const unaligned_word_t*)s8;
-        if (HAS_ZERO_BYTE(w)) break;
-        *(aligned_word_t*)d8 = w;
-        d8 += sizeof(uintptr_t);
-        s8 += sizeof(uintptr_t);
-        n -= sizeof(uintptr_t);
-    }
-#else
-    if (((uintptr_t)s8 & (sizeof(uintptr_t) - 1)) == 0) {
-        aligned_word_t* d_word = (aligned_word_t*)d8;
-        const aligned_word_t* s_word = (const aligned_word_t*)s8;
-        while (n >= sizeof(uintptr_t)) {
-            uintptr_t w = *s_word;
-            if (HAS_ZERO_BYTE(w)) break;
-            *d_word++ = w;
-            s_word++;
-            n -= sizeof(uintptr_t);
-        }
-        d8 = (uint8_t*)d_word;
-        s8 = (const uint8_t*)s_word;
-    }
-#endif
-    while (n > 0) {
-        uint8_t c = *s8++;
-        *d8++ = c;
-        n--;
-        if (c == '\0') {
-            if (n > 0) memset(d8, 0, n);
-            break;
-        }
-    }
+    /* Zero-pad the remainder (possibly none) */
+    while (i < n) { dest[i] = '\0'; i++; }
     return dest;
 }
 
@@ -449,17 +345,12 @@ char* strdup(const char* s) {
     if (s == (void*)0) {
         return (void*)0;
     }
-    size_t len = 0;
-    while (s[len] != '\0') {
-        len++;
-    }
+    size_t len = strlen(s);
     char* copy = (char*)malloc(len + 1);
     if (copy == (void*)0) {
         return (void*)0;
     }
-    for (uint64_t i = 0; i <= len; i++) {
-        copy[i] = s[i];
-    }
+    memcpy(copy, s, len + 1);
     return copy;
 }
 
@@ -484,54 +375,16 @@ char* strrchr(const char* s, int c) {
 }
 
 size_t strlen(const char* s) {
-    const uint8_t* p8 = (const uint8_t*)s;
-    while (((uintptr_t)p8 & (sizeof(uintptr_t) - 1)) != 0) {
-        if (*p8 == '\0') return (size_t)((const char*)p8 - s);
-        p8++;
-    }
-    const aligned_word_t* p_word = (const aligned_word_t*)p8;
-    while (1) {
-        if (HAS_ZERO_BYTE(p_word[0])) break;
-        if (HAS_ZERO_BYTE(p_word[1])) { p_word += 1; break; }
-        if (HAS_ZERO_BYTE(p_word[2])) { p_word += 2; break; }
-        if (HAS_ZERO_BYTE(p_word[3])) { p_word += 3; break; }
-        p_word += 4;
-    }
-    p8 = (const uint8_t*)p_word;
-    while (*p8 != '\0') p8++;
-    return (size_t)((const char*)p8 - s);
+    const char* p = s;
+    while (*p != '\0') p++;
+    return (size_t)(p - s);
 }
 
 size_t strnlen(const char* s, size_t maxlen) {
-    if (unlikely(maxlen == 0)) return 0;
-    const uint8_t* p8 = (const uint8_t*)s;
-    size_t rem = maxlen;
-    while (rem > 0 && ((uintptr_t)p8 & (sizeof(uintptr_t) - 1)) != 0) {
-        if (*p8 == '\0') return (size_t)((const char*)p8 - s);
-        p8++; rem--;
-    }
-    const aligned_word_t* p_word = (const aligned_word_t*)p8;
-    const size_t word_size = sizeof(uintptr_t);
-    const size_t block_size = word_size * 4;
-    while (rem >= block_size) {
-        if (HAS_ZERO_BYTE(p_word[0])) break;
-        if (HAS_ZERO_BYTE(p_word[1])) { p_word += 1; rem -= word_size; break; }
-        if (HAS_ZERO_BYTE(p_word[2])) { p_word += 2; rem -= word_size * 2; break; }
-        if (HAS_ZERO_BYTE(p_word[3])) { p_word += 3; rem -= word_size * 3; break; }
-        p_word += 4;
-        rem -= block_size;
-    }
-    while (rem >= word_size) {
-        if (HAS_ZERO_BYTE(*p_word)) break;
-        p_word++;
-        rem -= word_size;
-    }
-    p8 = (const uint8_t*)p_word;
-    while (rem > 0) {
-        if (*p8 == '\0') return (size_t)((const char*)p8 - s);
-        p8++; rem--;
-    }
-    return maxlen;
+    if (maxlen == 0) return 0;
+    const char* p = s;
+    while (maxlen > 0 && *p != '\0') { p++; maxlen--; }
+    return (size_t)(p - s);
 }
 
 char* strcat(char* dest, const char* src) {
@@ -671,21 +524,20 @@ char* strsep(char** stringp, const char* delim) {
 }
 
 char* strstr(const char* haystack, const char* needle) {
-    size_t nlen = 0;
-    while (needle[nlen] != '\0') nlen++;
+    size_t nlen = strlen(needle);
     if (nlen == 0) {
         return (char*)haystack;
     }
-    while (*haystack != '\0') {
-        size_t i = 0;
-        while (haystack[i] == needle[i] && needle[i] != '\0') {
-            i++;
+    /* Jump between candidate positions with strchr() on the first
+     * byte instead of comparing at every offset (O(n*m) -> ~O(n)). */
+    const char* candidate = haystack;
+    while ((candidate = strchr(candidate, needle[0])) != NULL) {
+        size_t i = 1;
+        while (i < nlen && candidate[i] == needle[i]) i++;
+        if (i == nlen) {
+            return (char*)candidate;
         }
-        if (needle[i] == '\0') {
-            return (char*)haystack;
-        }
-        haystack++;
+        candidate++;
     }
-    
     return (void*)0;
 }

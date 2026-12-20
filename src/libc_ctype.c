@@ -1,57 +1,60 @@
-#include <stdint.h>
 #include <ctype.h>
 
-int32_t isdigit(int32_t c) {
+/* Signatures match <ctype.h> exactly (int, not int32_t). All
+ * predicates return 0 for EOF (-1) and any out-of-range value,
+ * tolower/toupper return the argument unchanged in that case. */
+
+int isdigit(int c) {
     return (c >= '0' && c <= '9');
 }
 
-int32_t islower(int32_t c) {
+int islower(int c) {
     return (c >= 'a' && c <= 'z');
 }
 
-int32_t isupper(int32_t c) {
+int isupper(int c) {
     return (c >= 'A' && c <= 'Z');
 }
 
-int32_t isalpha(int32_t c) {
+int isalpha(int c) {
     return islower(c) || isupper(c);
 }
 
-int32_t isalnum(int32_t c) {
+int isalnum(int c) {
     return isalpha(c) || isdigit(c);
 }
 
-int32_t isxdigit(int32_t c) {
-    return isdigit(c) || 
-           (c >= 'a' && c <= 'f') || 
+int isxdigit(int c) {
+    return isdigit(c) ||
+           (c >= 'a' && c <= 'f') ||
            (c >= 'A' && c <= 'F');
 }
 
-int32_t isspace(int32_t c) {
-    return (c == ' ' || c == '\t' || c == '\n' || 
+int isspace(int c) {
+    return (c == ' ' || c == '\t' || c == '\n' ||
             c == '\r' || c == '\v' || c == '\f');
 }
 
-int32_t isprint(int32_t c) {
+int isprint(int c) {
     return (c >= 0x20 && c <= 0x7E);
 }
 
-int32_t iscntrl(int32_t c) {
+int iscntrl(int c) {
     return (c >= 0x00 && c <= 0x1F) || (c == 0x7F);
 }
 
-int32_t ispunct(int32_t c) {
+int ispunct(int c) {
     return isprint(c) && !isalnum(c) && !isspace(c);
 }
 
-int32_t tolower(int32_t c) {
+int tolower(int c) {
     if (isupper(c)) {
         return c + ('a' - 'A');
     }
     return c;
 }
 
-int32_t toupper(int32_t c) {
+int toupper(int c) {
     if (islower(c)) {
         return c - ('a' - 'A');
     }

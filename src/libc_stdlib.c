@@ -22,31 +22,51 @@ __attribute__((noreturn)) void __stack_chk_fail(void) {
     unreach();
 }
 
+/* Header is exactly 32 bytes so user pointers stay 16-byte aligned
+ * (sbrk returns page-aligned memory and all block sizes are
+ * multiples of 16). `magic` lets free() reject wild pointers
+ * instead of corrupting the heap. */
+#define MALLOC_MAGIC 0xA05C4D31u
+
 typedef struct malloc_header {
     size_t size;
     int is_free;
+    uint32_t magic;
     struct malloc_header* next;
+    uint64_t reserved;
 } malloc_header_t;
+
+_Static_assert(sizeof(malloc_header_t) == 32,
+               "malloc header must stay 32 bytes for 16-byte alignment");
 
 static malloc_header_t* free_list_start = 0;
 static int malloc_initialized = 0;
 #define ALIGN_PAGE(x) (((x) + 4095) & ~4095)
 
+/* SYS_SBRK returns the old break on success and a negative error
+ * code (SYS_RES_KERNEL_ERR) on failure — not (void*)-1. */
+static int sbrk_failed(void* ptr) {
+    return ptr == (void*)0 || (int64_t)ptr < 0;
+}
+
 void* malloc(size_t size) {
     if (size == 0) return (void*)0;
+    if (size > (size_t)-1 - 15 - sizeof(malloc_header_t) - 4095)
+        return (void*)0; /* would overflow the alignment arithmetic */
 
     size = (size + 15) & ~15;
-    
+
     if (!malloc_initialized) {
         size_t initial_size = size + sizeof(malloc_header_t);
         initial_size = ALIGN_PAGE(initial_size);
-        
-        void* ptr = syscall_sbrk(initial_size);
-        if (ptr == (void*)0 || ptr == (void*)-1) return (void*)0;
-        
+
+        void* ptr = syscall_sbrk((int64_t)initial_size);
+        if (sbrk_failed(ptr)) return (void*)0;
+
         free_list_start = (malloc_header_t*)ptr;
         free_list_start->size = initial_size - sizeof(malloc_header_t);
         free_list_start->is_free = 1;
+        free_list_start->magic = MALLOC_MAGIC;
         free_list_start->next = (void*)0;
         malloc_initialized = 1;
     }
@@ -62,6 +82,7 @@ restart_search:
                 malloc_header_t* next_block = (malloc_header_t*)((uint8_t*)current + sizeof(malloc_header_t) + size);
                 next_block->size = current->size - size - sizeof(malloc_header_t);
                 next_block->is_free = 1;
+                next_block->magic = MALLOC_MAGIC;
                 next_block->next = current->next;
 
                 current->size = size;
@@ -76,12 +97,14 @@ restart_search:
     
     size_t total_needed = size + sizeof(malloc_header_t);
     total_needed = ALIGN_PAGE(total_needed);
-    
-    malloc_header_t* new_block = (malloc_header_t*)syscall_sbrk(total_needed);
-    if ((size_t)new_block <= 0) return (void*)0;
-    
+
+    malloc_header_t* new_block =
+        (malloc_header_t*)syscall_sbrk((int64_t)total_needed);
+    if (sbrk_failed((void*)new_block)) return (void*)0;
+
     new_block->size = total_needed - sizeof(malloc_header_t);
     new_block->is_free = 1;
+    new_block->magic = MALLOC_MAGIC;
     new_block->next = (void*)0;
     
     if (last) {
@@ -95,8 +118,12 @@ restart_search:
 
 void free(void* ptr) {
     if (!ptr) return;
-    
+
     malloc_header_t* header = (malloc_header_t*)((uint8_t*)ptr - sizeof(malloc_header_t));
+    /* Reject wild/foreign pointers and double frees instead of
+     * corrupting the free list. */
+    if (header->magic != MALLOC_MAGIC) return;
+    if (header->is_free) return;
     header->is_free = 1;
     
     malloc_header_t* current = free_list_start;
@@ -208,21 +235,52 @@ unsigned long long strtoull(const char *nptr, char **endptr, int base) {
 long long strtoll(const char *nptr, char **endptr, int base) {
     const char *s = nptr;
     while (isspace(*s)) s++;
-    
-    bool is_neg = (*s == '-');
-    
-    char *internal_end;
-    unsigned long long uval = strtoull(nptr, &internal_end, base);
-    
-    if (endptr) *endptr = internal_end;
 
-    unsigned long long abs_max = is_neg ? ((unsigned long long)LLONG_MAX + 1) : LLONG_MAX;
-    
-    if (uval > abs_max) {
-        return is_neg ? LLONG_MIN : LLONG_MAX;
+    bool is_neg = (*s == '-');
+    if (is_neg || *s == '+') s++;
+
+    if (base == 0) {
+        if (*s == '0' && (*(s + 1) == 'x' || *(s + 1) == 'X')) {
+            s += 2;
+            base = 16;
+        } else if (*s == '0') {
+            base = 8;
+        } else {
+            base = 10;
+        }
+    } else if (base == 16 && *s == '0' && (*(s + 1) == 'x' || *(s + 1) == 'X')) {
+        s += 2;
+    } else if (base < 2 || base > 36) {
+        if (endptr) *endptr = (char *)nptr;
+        return 0;
     }
-    
-    return is_neg ? -(long long)uval : (long long)uval;
+
+    const char *digits_start = s;
+    unsigned long long uval = 0;
+    bool overflowed = false;
+    /* For negative values allow one extra bit (LLONG_MIN). */
+    unsigned long long limit =
+        is_neg ? ((unsigned long long)LLONG_MAX + 1ULL) : (unsigned long long)LLONG_MAX;
+
+    while (*s) {
+        int c_val = char_to_val(*s);
+        if (c_val < 0 || c_val == 255 || c_val >= base) break;
+        if (uval > (limit - (unsigned long long)c_val) / (unsigned long long)base) {
+            overflowed = true;
+            break;
+        }
+        uval = uval * (unsigned long long)base + (unsigned long long)c_val;
+        s++;
+    }
+
+    if (endptr) *endptr = (char *)(s == digits_start ? nptr : s);
+
+    if (overflowed) return is_neg ? LLONG_MIN : LLONG_MAX;
+    if (is_neg) {
+        if (uval == ((unsigned long long)LLONG_MAX + 1ULL)) return LLONG_MIN;
+        return -(long long)uval;
+    }
+    return (long long)uval;
 }
 
 int atoi(const char *str) {
@@ -250,6 +308,7 @@ static void reverse(char *str, int length) {
 }
 
 char* ulltoa(unsigned long long value, char* str, int base) {
+    if (!str) return (void*)0;
     if (base < 2 || base > 36) {
         *str = '\0';
         return str;
@@ -285,13 +344,20 @@ char* ultoa(unsigned long value, char* str, int base) {
 }
 
 static char* signed_toa(long long value, char* str, int base) {
+    if (!str) return (void*)0;
+    if (base < 2 || base > 36) {
+        *str = '\0';
+        return str;
+    }
     int i = 0;
     bool isNegative = false;
     unsigned long long uvalue;
 
-    if (value < 0 && base == 10) {
+    /* Use the absolute value of the magnitude for ANY base
+     * (handles LLONG_MIN without overflow). */
+    if (value < 0) {
         isNegative = true;
-        uvalue = (unsigned long long)(~value + 1);
+        uvalue = (unsigned long long)(-(value + 1)) + 1ULL;
     } else {
         uvalue = (unsigned long long)value;
     }
